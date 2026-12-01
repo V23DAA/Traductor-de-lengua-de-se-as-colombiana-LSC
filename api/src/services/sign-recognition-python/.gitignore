@@ -1,0 +1,20 @@
+#Entornos virtuales
+env/
+.vscode/
+
+#Variables de entorno
+.env
+
+#Archivos de Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+
+#Archivos de base de datos
+*.db
+*.sqlite3
+
+#Logs
+*.log

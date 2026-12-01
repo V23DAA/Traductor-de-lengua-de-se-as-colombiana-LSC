@@ -1,0 +1,12 @@
+numpy==1.26.4
+opencv-contrib-python==4.10.0.84
+mediapipe==0.10.21
+tensorflow==2.19.0
+scikit-learn==1.6.1
+joblib==1.4.2
+fastapi==0.115.6
+uvicorn[standard]==0.34.0
+httpx==0.28.1
+python-dotenv==1.0.1
+psutil==6.1.1
+protobuf==4.25.3
