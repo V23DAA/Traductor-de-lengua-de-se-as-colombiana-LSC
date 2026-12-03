@@ -13,6 +13,7 @@ class HybridSignClassifier:
         self.model_path = model_path
         self.vocab_path = vocab_path
         self.scaler_path = scaler_path
+        self.sequence_length = 30
         self.num_features = 258
 
         logger.info("Cargando modelo...")
@@ -21,6 +22,16 @@ class HybridSignClassifier:
             # Modelo lite
             #self.model = tf.lite.Interpreter(model_path=str(self.model_path))
             self.model = tf.keras.models.load_model(self.model_path, compile=False)
+
+            # Grafo con firma fija: se traza una vez y evita el costo de model.predict
+            self._infer = tf.function(
+                lambda x: self.model(x, training=False),
+                input_signature=[
+                    tf.TensorSpec(
+                        [1, self.sequence_length, self.num_features], tf.float32
+                    )
+                ],
+            )
 
             # Asignar tensores
             #self.model.allocate_tensors()
@@ -57,6 +68,22 @@ class HybridSignClassifier:
             logger.error(f"Error cargando vocabulario {e}")
             raise
 
+        self._warm_up()
+
+    def _warm_up(self):
+        """
+        Ejecuta una inferencia vacía al cargar para que el trazado del grafo ocurra
+        en el arranque y no retrase la primera seña que se reconozca.
+        """
+        try:
+            dummy = np.zeros(
+                (1, self.sequence_length, self.num_features), dtype=np.float32
+            )
+            self._infer(dummy)
+            logger.info("Modelo precalentado")
+        except Exception as e:
+            logger.warning(f"No se pudo precalentar el modelo: {e}")
+
     def predict(self, sequence_array: np.ndarray):
         if sequence_array is None:
             logger.warning("Secuencia es None")
@@ -71,7 +98,7 @@ class HybridSignClassifier:
         #     )
         #     return "ERROR_SHAPE", 0.0
 
-        expected_shape = (1, 30, self.num_features)
+        expected_shape = (1, self.sequence_length, self.num_features)
         if sequence_array.shape != expected_shape:
             logger.warning(
                 f"Shape incorrecta: {sequence_array.shape}, "
@@ -80,15 +107,8 @@ class HybridSignClassifier:
             return "ERROR_SHAPE", 0.0
 
         try:
-            # Escalar cada frame individual
-            seq_scaled = []
-
-            for frame in sequence_array[0]:
-                frame_scaled = self.scaler.transform(frame.reshape(1, -1))[0]
-                seq_scaled.append(frame_scaled)
-
-            # Reconstruir la secuencia escalada
-            seq_scaled = np.array(seq_scaled, dtype=np.float32)
+            # Escalar los 30 frames en una sola llamada (cada frame es una fila)
+            seq_scaled = self.scaler.transform(sequence_array[0]).astype(np.float32)
             seq_scaled = np.expand_dims(seq_scaled, axis=0)
 
             # Proceso de inferencia TFlite
@@ -101,7 +121,7 @@ class HybridSignClassifier:
             # Obtener resultados
             #preds = self.model.get_tensor(self.output_details[0]["index"])
             # Prediccion
-            preds = self.model.predict(seq_scaled, verbose=0)
+            preds = self._infer(seq_scaled).numpy()
 
             class_id = int(np.argmax(preds[0]))
             confidence = float(np.max(preds[0]))
