@@ -45,6 +45,9 @@ El servicio usa `trained_models/NewModel/best_hybrid_model.keras` junto con
 - Los landmarks de pose y manos se dibujan sobre el video antes de enviarlo al
   frontend.
 
+La arquitectura capa por capa, las clases y las limitaciones están en la
+[ficha del modelo](../../../../docs/modelo.md).
+
 ## Ejecución
 
 ```bash
