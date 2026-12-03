@@ -13,7 +13,7 @@ const Home = () => {
     {
       icon: <Cpu />,
       title: "IA Especializada",
-      description: "Modelo LSTM entrenado con dataset colombiano para reconocimiento preciso"
+      description: "Red Conv1D + LSTM bidireccional entrenada con dataset colombiano para reconocimiento preciso"
     },
     {
       icon: <Database />,
@@ -40,7 +40,7 @@ const Home = () => {
   const techStack = [
     { name: "React", description: "Frontend moderno y responsive" },
     { name: "FastAPI", description: "Microservicio Python para IA" },
-    { name: "TensorFlow", description: "Redes neuronales y modelos LSTM" },
+    { name: "TensorFlow", description: "Red neuronal Conv1D + LSTM bidireccional" },
     { name: "MediaPipe", description: "Detección de landmarks de manos" },
     { name: "OpenCV", description: "Captura y procesamiento de video local" },
     { name: "WebSockets", description: "Comunicación en tiempo real" }
@@ -110,7 +110,7 @@ const Home = () => {
             <div className="step">
               <div className="step-number">3</div>
               <h3>Clasificación</h3>
-              <p>El modelo LSTM analiza secuencias para identificar la seña</p>
+              <p>La red Conv1D + LSTM bidireccional analiza secuencias de 30 cuadros para identificar la seña</p>
             </div>
             <div className="step">
               <div className="step-number">4</div>

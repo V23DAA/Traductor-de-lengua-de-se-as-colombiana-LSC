@@ -4,6 +4,18 @@ Sistema de inteligencia artificial para traducir lengua de señas colombiana a t
 
 Este proyecto es un sistema de traducción de Lengua de Señas Colombiana (LSC) a lenguaje natural. Utilizando modelos de IA para reconocer señas a partir de video en tiempo real y convertirlas a texto. El objetivo es facilitar la comunicación entre personas sordas y oyentes, promoviendo la accesibilidad y la inclusión.
 
+## Integrantes
+
+| Nombre | Código |
+|---|---|
+| Víctor Danilo Álvarez Álvarez | 0191985 |
+| Jhonatan David Quiroga Pérez | 0191957 |
+| Cristian Eduardo Peñaloza Granados | 0191986 |
+
+## Modelo
+
+La red recibe secuencias de 30 cuadros con 258 valores de pose y manos, y las clasifica en 55 señas (27 letras y 28 palabras). Combina dos capas Conv1D con dos LSTM bidireccionales y suma 931.511 parámetros. La arquitectura capa por capa, las clases y las limitaciones están en la [ficha del modelo](docs/modelo.md).
+
 ## Tecnologías usadas
 
 * **Frontend:** React, Vite, React Router DOM, Socket.IO Client, Lucide React
