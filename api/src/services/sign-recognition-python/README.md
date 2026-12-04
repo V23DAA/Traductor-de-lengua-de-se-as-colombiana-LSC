@@ -28,10 +28,15 @@ Copiar `.env.example` a `.env` y ajustar los valores:
 NODE_API_URL=http://127.0.0.1:3000
 CAMERA_INDEX=0
 CONFIDENCE_THRESHOLD=0.7
+SMOOTHING_WINDOW=7
 ```
 
 `CAMERA_INDEX` indica el índice de la cámara local del dispositivo. El servicio
 solo utiliza esa cámara.
+
+`SMOOTHING_WINDOW` es la cantidad de inferencias que votan antes de entregar una
+seña: solo se informa la clase que reúne más de la mitad de los votos. Con `1` se
+desactiva y cada inferencia se entrega tal cual.
 
 ## Modelo
 
@@ -45,6 +50,9 @@ El servicio usa `trained_models/NewModel/best_hybrid_model.keras` junto con
 - Los landmarks de pose y manos se dibujan sobre el video antes de enviarlo al
   frontend.
 
+La arquitectura capa por capa, las clases y las limitaciones están en la
+[ficha del modelo](../../../../docs/modelo.md).
+
 ## Ejecución
 
 ```bash
@@ -57,6 +65,17 @@ Apagar el servidor:
 ```bash
 ctrl + c
 ```
+
+## Pruebas y medición
+
+```bash
+python -m unittest discover -s tests -v    # pruebas del voto por mayoría
+python -m scripts.benchmark_inference      # tiempo de inferencia sobre el modelo real
+```
+
+La medición compara la inferencia anterior (escalado frame a frame +
+`model.predict`) con la actual (escalado en una llamada + grafo compilado) y
+comprueba que ambas entregan la misma clase y la misma confianza.
 
 ## Endpoints principales
 

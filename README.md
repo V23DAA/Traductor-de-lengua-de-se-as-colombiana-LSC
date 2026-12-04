@@ -4,6 +4,18 @@ Sistema de inteligencia artificial para traducir lengua de señas colombiana a t
 
 Este proyecto es un sistema de traducción de Lengua de Señas Colombiana (LSC) a lenguaje natural. Utilizando modelos de IA para reconocer señas a partir de video en tiempo real y convertirlas a texto. El objetivo es facilitar la comunicación entre personas sordas y oyentes, promoviendo la accesibilidad y la inclusión.
 
+## Integrantes
+
+| Nombre | Código |
+|---|---|
+| Víctor Danilo Álvarez Álvarez | 0191985 |
+| Jhonatan David Quiroga Pérez | 0191957 |
+| Cristian Eduardo Peñaloza Granados | 0191986 |
+
+## Modelo
+
+La red recibe secuencias de 30 cuadros con 258 valores de pose y manos, y las clasifica en 55 señas (27 letras y 28 palabras). Combina dos capas Conv1D con dos LSTM bidireccionales y suma 931.511 parámetros. La arquitectura capa por capa, las clases y las limitaciones están en la [ficha del modelo](docs/modelo.md).
+
 ## Tecnologías usadas
 
 * **Frontend:** React, Vite, React Router DOM, Socket.IO Client, Lucide React
@@ -19,7 +31,7 @@ Este proyecto es un sistema de traducción de Lengua de Señas Colombiana (LSC) 
  cd api
  npm install
  ```
-2. **Configurar base de datos:** Asegúrate de tener una base de datos PostgreSQL corriendo y configurada en `api/database.js`.
+2. **Configurar base de datos:** Crea en PostgreSQL una base de datos llamada `TraductionSigns`; las tablas se crean solas al iniciar el servidor. Luego copia `api/.env.example` como `api/.env` y completa el usuario y la contraseña de tu PostgreSQL.
 3. **Iniciar el servidor:**
  ```bash
  cd api
@@ -46,16 +58,18 @@ Este proyecto es un sistema de traducción de Lengua de Señas Colombiana (LSC) 
  cd api/src/services/sign-recognition-python
  uv python install 3.12 # Si usas uv, o tu gestor de versiones de Python
  uv venv --python 3.12 env # O tu comando para crear entorno virtual
- source env/bin/activate # O tu comando para activar entorno virtual
+ source env/bin/activate # En Windows: env\Scripts\activate
  uv pip install -r requirements.txt
  ```
 2. **Configurar variables de entorno:** Copia `.env.example` a `.env` y ajusta los valores.
 3. **Iniciar el microservicio:**
  ```bash
  cd api/src/services/sign-recognition-python
- source env/bin/activate
+ source env/bin/activate # En Windows: env\Scripts\activate
  python -m uvicorn app.main:app --host 0.0.0.0 --port 8000
  ```
+
+Con los tres servicios en marcha, abre `http://localhost:5173` en el navegador.
 
 ## Estructura del proyecto
 
@@ -64,6 +78,7 @@ Este proyecto es un sistema de traducción de Lengua de Señas Colombiana (LSC) 
 ├── Frontend/
 │ ├── public/
 │ ├── src/
+│ │ ├── assets/
 │ │ ├── components/
 │ │ ├── context/
 │ │ ├── pages/
@@ -71,7 +86,7 @@ Este proyecto es un sistema de traducción de Lengua de Señas Colombiana (LSC) 
 │ │ ├── App.jsx
 │ │ ├── index.css
 │ │ └── main.jsx
-│ ├── .eslintrc.cjs
+│ ├── eslint.config.js
 │ ├── index.html
 │ ├── package.json
 │ ├── vite.config.js
@@ -80,24 +95,25 @@ Este proyecto es un sistema de traducción de Lengua de Señas Colombiana (LSC) 
 │ ├── src/
 │ │ ├── controllers/
 │ │ ├── models/
-│ │ ├── routes/
-│ │ ├── services/
-│ │ │ └── sign-recognition-python/
-│ │ │ ├── app/
-│ │ │ │ ├── models/
-│ │ │ │ ├── services/
-│ │ │ │ ├── utils/
-│ │ │ │ ├── main.py
-│ │ │ │ └── ...
-│ │ │ ├── requirements.txt
-│ │ │ └── README.md
-│ │ ├── app.js
-│ │ ├── database.js
-│ │ ├── index.js
-│ │ └── ...
+│ │ └── services/
+│ │   └── sign-recognition-python/
+│ │     ├── app/
+│ │     │ ├── models/
+│ │     │ ├── services/
+│ │     │ ├── utils/
+│ │     │ └── main.py
+│ │     ├── trained_models/
+│ │     ├── .env.example
+│ │     ├── requirements.txt
+│ │     └── README.md
 │ ├── .env.example
-│ ├── package.json
-│ └── README.md
+│ ├── app.js
+│ ├── database.js
+│ ├── index.js
+│ ├── routes.js
+│ └── package.json
+├── docs/
+│ └── modelo.md
 ├── .gitignore
 └── README.md
 ```
