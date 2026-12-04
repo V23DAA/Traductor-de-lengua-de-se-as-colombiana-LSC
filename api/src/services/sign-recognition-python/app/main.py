@@ -33,6 +33,9 @@ API_URL = os.getenv("NODE_API_URL", "http://192.168.56.1:3000").rstrip("/")
 # Umbral unico de confianza (evita los dos umbrales distintos de antes)
 CONFIDENCE_THRESHOLD = float(os.getenv("CONFIDENCE_THRESHOLD", "0.7"))
 
+# Inferencias que votan para estabilizar la prediccion (1 = sin suavizado)
+SMOOTHING_WINDOW = int(os.getenv("SMOOTHING_WINDOW", "7"))
+
 # Etiquetas internas que nunca deben enviarse como traduccion
 INVALID_PREDICTIONS = {"NO_HANDS_DETECTED", "LOADING_SEQUENCE", "BAJA_CONFIANZA"}
 
@@ -253,6 +256,7 @@ video_processor = HybridVideoProcessor(
     classifier=classifier,
     holistic_processor=holistic_processor,
     show_video=False,
+    smoothing_window=SMOOTHING_WINDOW,
 )
 video_processor.set_confidence_threshold(CONFIDENCE_THRESHOLD)
 
@@ -395,7 +399,8 @@ async def startup_event():
 
     logger.info(
         f"Configuración: NODE_API_URL={API_URL}, "
-        f"CONFIDENCE_THRESHOLD={CONFIDENCE_THRESHOLD}"
+        f"CONFIDENCE_THRESHOLD={CONFIDENCE_THRESHOLD}, "
+        f"SMOOTHING_WINDOW={SMOOTHING_WINDOW}"
     )
 
     # Inicializar cámara (local o ESP32 según .env). Nunca bloquea el arranque.
@@ -607,6 +612,7 @@ async def health_check():
             "classes": len(classifier.classes),
         },
         "confidence_threshold": CONFIDENCE_THRESHOLD,
+        "smoothing_window": SMOOTHING_WINDOW,
     }
 
 

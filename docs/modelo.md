@@ -1,7 +1,7 @@
 # Ficha del modelo
 
 Describe la red neuronal que reconoce las señas: qué recibe, cómo está construida, cómo
-se usa en tiempo real y qué limitaciones tiene. Los datos de arquitectura se leyeron del
+se usa en tiempo real, cuánto tarda y qué limitaciones tiene. Los datos de arquitectura se leyeron del
 propio archivo `best_hybrid_model.keras` (su `config.json`) y el conteo de parámetros se
 confirmó con `model.count_params()`.
 
@@ -87,11 +87,37 @@ La lista completa, con el índice de cada clase, está en `hybrid_vocabulary.jso
 1. Cada cuadro de la cámara con al menos una mano visible se convierte en un vector de
    258 valores y entra a una ventana deslizante de 30 cuadros.
 2. Con la ventana llena, la red se ejecuta **en cada cuadro nuevo** y entrega la clase
-   de mayor probabilidad junto con esa probabilidad, que se muestra como confianza.
-3. Si la confianza queda por debajo de `CONFIDENCE_THRESHOLD` (0,7 por defecto), se
-   informa `BAJA_CONFIANZA` en lugar de la seña.
-4. Si las manos desaparecen durante más de 5 cuadros, la ventana se vacía y hay que
-   volver a llenarla antes de la siguiente predicción.
+   de mayor probabilidad junto con esa probabilidad.
+3. Las últimas inferencias votan: solo se entrega una seña cuando una misma clase reúne
+   más de la mitad de los votos (`SMOOTHING_WINDOW`, 7 por defecto, es decir 4 de 7).
+   Así un cuadro mal clasificado no cambia la palabra y, al pasar de una seña a otra,
+   la etiqueta no salta de clase en clase. Mientras no hay mayoría se informa
+   `BAJA_CONFIANZA`.
+4. La confianza que se muestra es el promedio de los votos de la seña ganadora. Si queda
+   por debajo de `CONFIDENCE_THRESHOLD` (0,7 por defecto), también se informa
+   `BAJA_CONFIANZA` en lugar de la seña.
+5. Si las manos desaparecen durante más de 5 cuadros, la ventana y los votos se vacían y
+   hay que volver a llenarlos antes de la siguiente predicción.
+
+### Tiempo de inferencia
+
+La red se ejecuta por cada cuadro, así que su tiempo limita los cuadros por segundo de
+todo el sistema. Se midió con `scripts/benchmark_inference.py` sobre 200 secuencias, en
+un Intel Core i7-10710U sin GPU:
+
+| Camino | Media | Mediana | p95 |
+|---|---|---|---|
+| Anterior: escalado cuadro a cuadro + `model.predict` | 95,9 ms | 91,8 ms | 117,3 ms |
+| Actual: escalado en una llamada + grafo compilado | 12,3 ms | 10,7 ms | 21,0 ms |
+
+Son 8,6 veces menos tiempo sobre la mediana. La mejora viene de dos cambios: el
+`StandardScaler` se aplica una vez a los 30 cuadros en lugar de 30 veces, y la red se
+llama a través de un `tf.function` de firma fija en vez de `model.predict`, que está
+pensado para lotes grandes. El resultado no cambia: las 200 secuencias dieron la misma
+clase y la misma confianza por los dos caminos.
+
+Los comandos para repetir la medición y las pruebas del voto están en el
+[README del microservicio](../api/src/services/sign-recognition-python/README.md).
 
 ## Limitaciones conocidas
 
@@ -103,8 +129,8 @@ La lista completa, con el índice de cada clase, está en `hybrid_vocabulary.jso
   clase. Falta una matriz de confusión para saber qué señas se confunden entre sí.
 - **Ventana fija de 30 cuadros.** Una seña hecha mucho más lento o más rápido que en el
   entrenamiento ocupa una porción distinta de la ventana y puede reconocerse peor.
-- **No hay suavizado entre inferencias.** Cada cuadro entrega su propia predicción, así
-  que mientras se pasa de una seña a otra la etiqueta puede saltar de clase en clase.
+- **El voto añade un retraso corto.** Una seña nueva tiene que reunir 4 de las últimas 7
+  inferencias antes de aparecer; con `SMOOTHING_WINDOW=1` el voto se desactiva.
 
 ## Referencias
 

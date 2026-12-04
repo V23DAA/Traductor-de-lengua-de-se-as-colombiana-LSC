@@ -7,6 +7,7 @@ from typing import Tuple, Dict, Any, Optional
 
 from app.services.camera_manager import CameraManager
 from app.services.holistic_processor import HolisticProcessor
+from app.services.prediction_smoother import PredictionSmoother
 from app.models.hybrid_sign_classifier import HybridSignClassifier
 from app.utils.performance_monitor import PerformanceMonitor
 
@@ -19,12 +20,14 @@ class HybridVideoProcessor:
         camera_manager: CameraManager,
         classifier: HybridSignClassifier,
         holistic_processor: HolisticProcessor,
-        show_video: bool = False
+        show_video: bool = False,
+        smoothing_window: int = 7
     ):
         self.camera_manager = camera_manager
         self.classifier = classifier
         self.holistic_processor = holistic_processor
         self.show_video = show_video
+        self.smoother = PredictionSmoother(smoothing_window)
         self.performance = PerformanceMonitor()
         self.current_prediction = ("", 0.0)
         self.last_inference_time = 0.0
@@ -92,6 +95,7 @@ class HybridVideoProcessor:
             if self.no_detection_counter > self.stability_threshold:
                 if len(self.sequence_buffer) > 0:
                     self.sequence_buffer.clear()
+                    self.smoother.reset()
                     logger.debug("Buffer limpiado por falta de detecciones")
                 self.current_prediction = ("NO_HANDS_DETECTED", 0.0)
 
@@ -125,6 +129,11 @@ class HybridVideoProcessor:
         start_inf = time.perf_counter()
         try:
             prediction, confidence = self.classifier.predict(sequence_array)
+
+            # Voto por mayoría: sin consenso entre las últimas inferencias no hay seña
+            if not prediction.startswith("ERROR"):
+                stable = self.smoother.update(prediction, confidence)
+                prediction, confidence = stable or ("BAJA_CONFIANZA", 0.0)
 
             if confidence < self.confidence_threshold:
                 original_pred = prediction
@@ -215,6 +224,7 @@ class HybridVideoProcessor:
 
     def reset_classifier(self):
         self.sequence_buffer.clear()
+        self.smoother.reset()
         self.current_prediction = ("", 0.0)
         self.no_detection_counter = 0
         logger.info("Clasificador reiniciado (buffer limpiado)")
@@ -239,5 +249,6 @@ class HybridVideoProcessor:
             "last_inference_time_ms": self.last_inference_time * 1000,
             "fps": self.performance.get_fps(),
             "confidence_threshold": self.confidence_threshold,
+            "smoothing_window": self.smoother.window_size,
             "no_detection_counter": self.no_detection_counter
         }
