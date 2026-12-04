@@ -1,0 +1,12 @@
+timestamp,participante,tipo,clase,secuencia_id,frames,num_features,ratio_deteccion_manos,modo_origen
+2026-10-26 20:01:02,Cristian,word,HOLA,0,30,258,0.17,live_camera_web
+2026-10-26 20:01:20,Cristian,word,HOLA,1,30,258,0.97,live_camera_web
+2026-10-26 20:01:24,Cristian,word,HOLA,2,30,258,0.23,live_camera_web
+2026-10-26 20:01:28,Cristian,word,HOLA,3,30,258,0.50,live_camera_web
+2026-10-26 20:01:32,Cristian,word,HOLA,4,30,258,0.37,live_camera_web
+2026-10-26 20:01:36,Cristian,word,HOLA,5,30,258,0.27,live_camera_web
+2026-10-26 20:01:40,Cristian,word,HOLA,6,30,258,0.83,live_camera_web
+2026-10-26 20:01:44,Cristian,word,HOLA,7,30,258,1.00,live_camera_web
+2026-10-26 20:01:48,Cristian,word,HOLA,8,30,258,0.90,live_camera_web
+2026-10-26 20:01:52,Cristian,word,HOLA,9,30,258,0.83,live_camera_web
+2026-10-26 20:01:56,Cristian,word,HOLA,10,30,258,0.97,live_camera_web

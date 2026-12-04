@@ -466,6 +466,7 @@ async def websocket_video(websocket: WebSocket):
             {
                 "type": "init",
                 "camera_status": camera_manager.get_status(),
+                "recognition_mode": video_processor.recognition_mode,
                 "model_info": {
                     "type": "hybrid",
                     "features": 258,
@@ -509,6 +510,7 @@ async def websocket_control(websocket: WebSocket):
                     {
                         "type": "system_status",
                         "camera_status": camera_manager.get_status(),
+                        "recognition_mode": video_processor.recognition_mode,
                         "fps": performance_monitor.get_fps(),
                         "model_info": {
                             "type": "hybrid",
@@ -519,6 +521,50 @@ async def websocket_control(websocket: WebSocket):
                             "video": len(connected_video_clients),
                             "control": len(connected_control_clients),
                         },
+                    }
+                )
+
+            elif command == "change_camera":
+                source_type = data.get("source_type", "local")
+                try:
+                    if source_type == "url":
+                        url = str(data.get("url", "")).strip()
+                        ok = await asyncio.to_thread(camera_manager.connect_url, url)
+                    else:
+                        cam_index = int(data.get("index", 0))
+                        ok = await asyncio.to_thread(
+                            camera_manager.connect_local, cam_index
+                        )
+                    video_processor.reset_classifier()
+                    await websocket.send_json(
+                        {
+                            "type": "camera_status",
+                            "success": ok,
+                            "camera_status": camera_manager.get_status(),
+                        }
+                    )
+                except Exception as e:
+                    logger.error(f"Error cambiando cámara: {e}")
+                    await websocket.send_json(
+                        {
+                            "type": "camera_status",
+                            "success": False,
+                            "camera_status": camera_manager.get_status(),
+                            "message": str(e),
+                        }
+                    )
+
+            elif command == "set_mode":
+                mode = video_processor.set_recognition_mode(str(data.get("mode", "words")))
+                await websocket.send_json(
+                    {
+                        "type": "recognition_mode",
+                        "mode": mode,
+                        "message": (
+                            "Modo Letras (A–Z) activado"
+                            if mode == "letters"
+                            else "Modo Palabras LSC activado"
+                        ),
                     }
                 )
 
@@ -616,6 +662,7 @@ async def health_check():
             "control": len(connected_control_clients),
         },
         "camera": camera_manager.get_status(),
+        "recognition_mode": video_processor.recognition_mode,
         "model": {
             "type": "hybrid",
             "features": 258,

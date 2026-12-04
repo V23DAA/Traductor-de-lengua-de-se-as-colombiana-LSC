@@ -13,6 +13,8 @@ import {
   Cpu,
   Volume2,
   VolumeX,
+  Smartphone,
+  RefreshCw,
 } from "lucide-react";
 import "./Translation.css";
 
@@ -22,13 +24,20 @@ const Translation = () => {
     isConnected,
     systemStatus,
     currentSession,
+    recognitionMode,
     getStatus,
     resetClassifier,
     startSession,
     stopSession,
+    changeCamera,
+    setRecognitionMode,
   } = useSocket();
 
   const videoCanvasRef = useRef(null);
+  const [selectedCamera, setSelectedCamera] = useState("local:0");
+  const [mobileCamUrl, setMobileCamUrl] = useState("http://192.168.1.5:4747/video");
+  const [browserCameras, setBrowserCameras] = useState([]);
+  const [cameraFeedback, setCameraFeedback] = useState("");
   const [currentTranslation, setCurrentTranslation] = useState("");
   const [confidence, setConfidence] = useState(0);
   const [isProcessing, setIsProcessing] = useState(false);
@@ -263,6 +272,40 @@ const Translation = () => {
     return "detectado";
   };
 
+  // Detectar nombres de cámaras del equipo/celular disponibles en el navegador
+  const refreshCameraList = async () => {
+    if (!navigator.mediaDevices?.enumerateDevices) return;
+    try {
+      const devices = await navigator.mediaDevices.enumerateDevices();
+      const videoInputs = devices.filter((d) => d.kind === "videoinput");
+      setBrowserCameras(videoInputs);
+    } catch (err) {
+      console.warn("No se pudieron listar cámaras del navegador:", err);
+    }
+  };
+
+  useEffect(() => {
+    refreshCameraList();
+  }, []);
+
+  const handleCameraSelectChange = (value) => {
+    setSelectedCamera(value);
+    setCameraFeedback("");
+    if (value.startsWith("local:")) {
+      const idx = Number(value.split(":")[1]);
+      changeCamera({ source_type: "local", index: idx });
+      setCameraFeedback(`Cambiando a cámara local #${idx}...`);
+    }
+  };
+
+  const handleConnectMobileUrl = (e) => {
+    e.preventDefault();
+    const trimmed = mobileCamUrl.trim();
+    if (!trimmed) return;
+    changeCamera({ source_type: "url", url: trimmed });
+    setCameraFeedback(`Conectando cámara celular (${trimmed})...`);
+  };
+
   // Pedir estado al conectarse
   useEffect(() => {
     if (isConnected) {
@@ -306,6 +349,87 @@ const Translation = () => {
                 </div>
               </div>
 
+              <div className="camera-toolbar">
+                <div className="camera-picker-row">
+                  <label className="camera-label" htmlFor="camera-select">
+                    <Smartphone size={15} />
+                    <span>Cámara:</span>
+                  </label>
+                  <select
+                    id="camera-select"
+                    className="camera-select"
+                    value={selectedCamera}
+                    onChange={(e) => handleCameraSelectChange(e.target.value)}
+                    disabled={!isConnected}
+                  >
+                    {[0, 1, 2, 3].map((idx) => {
+                      const detected = browserCameras[idx]?.label;
+                      const label = detected
+                        ? `Cámara ${idx} — ${detected}`
+                        : `Cámara local #${idx}${idx === 0 ? " (predeterminada)" : ""}`;
+                      return (
+                        <option key={idx} value={`local:${idx}`}>
+                          {label}
+                        </option>
+                      );
+                    })}
+                    <option value="url">Cámara del celular por URL (Wi-Fi / DroidCam / IP Webcam)</option>
+                  </select>
+                  <button
+                    type="button"
+                    className="camera-refresh-btn"
+                    onClick={refreshCameraList}
+                    title="Actualizar lista de cámaras"
+                  >
+                    <RefreshCw size={14} />
+                  </button>
+                </div>
+
+                {selectedCamera === "url" && (
+                  <form className="camera-url-form" onSubmit={handleConnectMobileUrl}>
+                    <input
+                      type="text"
+                      className="camera-url-input"
+                      value={mobileCamUrl}
+                      onChange={(e) => setMobileCamUrl(e.target.value)}
+                      placeholder="Ej: http://192.168.1.10:4747/video o http://192.168.1.10:8080/video"
+                    />
+                    <button
+                      type="submit"
+                      className="camera-connect-btn"
+                      disabled={!isConnected}
+                    >
+                      Conectar celular
+                    </button>
+                  </form>
+                )}
+
+                <div className="mode-toolbar-row">
+                  <span className="camera-label">Modo de reconocimiento:</span>
+                  <div className="mode-switch">
+                    <button
+                      type="button"
+                      className={`mode-btn ${recognitionMode === "words" ? "active" : ""}`}
+                      onClick={() => setRecognitionMode("words")}
+                      disabled={!isConnected}
+                    >
+                      Palabras (28)
+                    </button>
+                    <button
+                      type="button"
+                      className={`mode-btn ${recognitionMode === "letters" ? "active" : ""}`}
+                      onClick={() => setRecognitionMode("letters")}
+                      disabled={!isConnected}
+                    >
+                      Letras A–Z (27)
+                    </button>
+                  </div>
+                  {cameraFeedback && (
+                    <span className="camera-feedback">{cameraFeedback}</span>
+                  )}
+                </div>
+              </div>
+
               <div className="video-wrapper">
                 <canvas
                   ref={videoCanvasRef}
@@ -325,8 +449,8 @@ const Translation = () => {
                   {systemStatus?.model_info && (
                     <div className="overlay-item model">
                       <Cpu size={14} />
-                      Modelo: {systemStatus.model_info.type} (
-                      {systemStatus.model_info.features} features)
+                      Modo: {recognitionMode === "letters" ? "Letras A–Z (27)" : "Palabras (28)"} ·{" "}
+                      {systemStatus.model_info.features} features
                     </div>
                   )}
 

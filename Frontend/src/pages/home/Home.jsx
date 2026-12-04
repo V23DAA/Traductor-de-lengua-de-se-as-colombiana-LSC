@@ -65,6 +65,9 @@ const Home = () => {
             <Link to="/translation" className="cta-button primary">
               Comenzar Traducción
             </Link>
+            <Link to="/guide" className="cta-button secondary">
+              Ver Guía de Señas
+            </Link>
             <button
               className="cta-button secondary"
               onClick={() => howItWorksRef.current?.scrollIntoView({ behavior: 'smooth' })}

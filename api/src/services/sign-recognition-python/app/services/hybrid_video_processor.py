@@ -9,6 +9,7 @@ from app.services.camera_manager import CameraManager
 from app.services.holistic_processor import HolisticProcessor
 from app.services.prediction_smoother import PredictionSmoother
 from app.models.hybrid_sign_classifier import HybridSignClassifier
+from app.models.letter_biomech_classifier import LetterBiomechClassifier
 from app.utils.performance_monitor import PerformanceMonitor
 
 logger = logging.getLogger(__name__)
@@ -25,6 +26,7 @@ class HybridVideoProcessor:
     ):
         self.camera_manager = camera_manager
         self.classifier = classifier
+        self.letter_classifier = LetterBiomechClassifier()
         self.holistic_processor = holistic_processor
         self.show_video = show_video
         self.smoother = PredictionSmoother(smoothing_window)
@@ -40,6 +42,7 @@ class HybridVideoProcessor:
 
         self.target_resolution = (640, 480)
         self.current_frame_size = None
+        self.recognition_mode = "words"  # "words" (258 con pose) o "letters" (pose=0 como LSC_Signos_Data)
 
         logger.info("HybridVideoProcessor inicializado (OPTIMIZADO)")
 
@@ -79,12 +82,17 @@ class HybridVideoProcessor:
         self.performance.start_frame()
 
         h, w = frame.shape[:2]
-        if (w, h) != self.target_resolution:
+        max_w, max_h = self.target_resolution
+        if w > max_w or h > max_h:
+            scale = min(max_w / float(w), max_h / float(h))
+            new_w = max(2, int(round(w * scale)))
+            new_h = max(2, int(round(h * scale)))
             if self.current_frame_size != (w, h):
-                logger.info(f"Ajustando resolución: {w}x{h} -> {self.target_resolution[0]}x{self.target_resolution[1]}")
+                logger.info(f"Ajustando resolución proporcional: {w}x{h} -> {new_w}x{new_h}")
                 self.current_frame_size = (w, h)
-            
-            frame = cv2.resize(frame, self.target_resolution, interpolation=cv2.INTER_LINEAR)
+            frame = cv2.resize(frame, (new_w, new_h), interpolation=cv2.INTER_LINEAR)
+            h, w = new_h, new_w
+        aspect_ratio = float(w) / float(h) if h > 0 else 1.0
 
         landmarks_vector, results = self.holistic_processor.process(frame)
         has_hands = self.holistic_processor.has_hands(results)
@@ -111,10 +119,16 @@ class HybridVideoProcessor:
             self.performance.end_frame()
             return annotated, "ERROR_EXTRACTION", 0.0
 
+        if self.recognition_mode == "letters":
+            # Las 27 letras de LSC_Signos_Data (126 features) se entrenaron con pose=0
+            landmarks_vector = landmarks_vector.copy()
+            landmarks_vector[:132] = 0.0
+
         self.sequence_buffer.append(landmarks_vector)
 
-        if len(self.sequence_buffer) < 30:
-            frames_needed = 30 - len(self.sequence_buffer)
+        min_frames = 10 if self.recognition_mode == "letters" else 30
+        if len(self.sequence_buffer) < min_frames:
+            frames_needed = min_frames - len(self.sequence_buffer)
             annotated = self._annotate_minimal(
                 frame, 
                 f"Cargando... ({frames_needed})", 
@@ -123,12 +137,23 @@ class HybridVideoProcessor:
             self.performance.end_frame()
             return annotated, "LOADING_SEQUENCE", 0.0
 
-        sequence_array = np.array(list(self.sequence_buffer), dtype=np.float32)
+        buf_list = list(self.sequence_buffer)
+        if len(buf_list) < 30:
+            # Rellenar al inicio para mantener forma uniforme (1, 30, 258) en Modo Letras
+            pad = [buf_list[0]] * (30 - len(buf_list))
+            buf_list = pad + buf_list
+
+        sequence_array = np.array(buf_list, dtype=np.float32)
         sequence_array = sequence_array.reshape(1, 30, 258)
 
         start_inf = time.perf_counter()
         try:
-            prediction, confidence = self.classifier.predict(sequence_array)
+            if self.recognition_mode == "letters":
+                prediction, confidence = self.letter_classifier.predict(
+                    sequence_array, aspect_ratio=aspect_ratio
+                )
+            else:
+                prediction, confidence = self.classifier.predict(sequence_array)
 
             # Voto por mayoría: sin consenso entre las últimas inferencias no hay seña
             if not prediction.startswith("ERROR"):
@@ -190,7 +215,8 @@ class HybridVideoProcessor:
 
         cv2.rectangle(annotated, (0, 0), (w, 50), (0, 0, 0), -1)
 
-        display_text = text
+        mode_tag = "[LETRAS]" if self.recognition_mode == "letters" else "[PALABRAS]"
+        display_text = f"{mode_tag} {text}"
         if confidence is not None and confidence > 0:
             display_text += f" {int(confidence*100)}%"
             
@@ -238,6 +264,14 @@ class HybridVideoProcessor:
             logger.info(f"Umbral de confianza ajustado a {threshold:.2%}")
         else:
             logger.warning(f"Umbral inválido: {threshold}")
+
+    def set_recognition_mode(self, mode: str) -> str:
+        normalized = "letters" if mode == "letters" else "words"
+        if normalized != self.recognition_mode:
+            self.recognition_mode = normalized
+            self.reset_classifier()
+            logger.info(f"Modo de reconocimiento cambiado a: {normalized}")
+        return self.recognition_mode
 
     def get_stats(self) -> Dict[str, Any]:
         return {
