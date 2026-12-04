@@ -288,6 +288,9 @@ def video_processing_loop():
     last_prediction_time = 0
     prediction_cooldown = 2.0
 
+    # Uso de CPU y RAM del equipo; se refresca una vez por segundo
+    system_usage = {}
+
     while shared_state.is_active():
         try:
             result = video_processor.process_next_frame()
@@ -300,6 +303,11 @@ def video_processing_loop():
                     processing_fps = fps_counter
                     fps_counter = 0
                     fps_start = time.time()
+                    # psutil compara contra su llamada anterior: medir en cada
+                    # frame daria valores inestables
+                    system_usage = (
+                        video_processor.performance.get_system_usage() or {}
+                    )
                 else:
                     processing_fps = video_processor.performance.get_fps()
 
@@ -323,6 +331,8 @@ def video_processing_loop():
                             "fps": processing_fps,
                             "inference_time_ms": video_processor.last_inference_time
                             * 1000,
+                            "cpu": system_usage.get("cpu_percent", 0.0),
+                            "ram": system_usage.get("ram_percent", 0.0),
                         },
                         "buffer_status": {
                             "current": len(video_processor.sequence_buffer),
