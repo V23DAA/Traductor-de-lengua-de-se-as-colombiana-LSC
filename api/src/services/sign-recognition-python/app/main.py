@@ -33,6 +33,9 @@ API_URL = os.getenv("NODE_API_URL", "http://192.168.56.1:3000").rstrip("/")
 # Umbral unico de confianza (evita los dos umbrales distintos de antes)
 CONFIDENCE_THRESHOLD = float(os.getenv("CONFIDENCE_THRESHOLD", "0.7"))
 
+# Inferencias que votan para estabilizar la prediccion (1 = sin suavizado)
+SMOOTHING_WINDOW = int(os.getenv("SMOOTHING_WINDOW", "7"))
+
 # Etiquetas internas que nunca deben enviarse como traduccion
 INVALID_PREDICTIONS = {"NO_HANDS_DETECTED", "LOADING_SEQUENCE", "BAJA_CONFIANZA"}
 
@@ -253,6 +256,7 @@ video_processor = HybridVideoProcessor(
     classifier=classifier,
     holistic_processor=holistic_processor,
     show_video=False,
+    smoothing_window=SMOOTHING_WINDOW,
 )
 video_processor.set_confidence_threshold(CONFIDENCE_THRESHOLD)
 
@@ -284,6 +288,9 @@ def video_processing_loop():
     last_prediction_time = 0
     prediction_cooldown = 2.0
 
+    # Uso de CPU y RAM del equipo; se refresca una vez por segundo
+    system_usage = {}
+
     while shared_state.is_active():
         try:
             result = video_processor.process_next_frame()
@@ -296,6 +303,11 @@ def video_processing_loop():
                     processing_fps = fps_counter
                     fps_counter = 0
                     fps_start = time.time()
+                    # psutil compara contra su llamada anterior: medir en cada
+                    # frame daria valores inestables
+                    system_usage = (
+                        video_processor.performance.get_system_usage() or {}
+                    )
                 else:
                     processing_fps = video_processor.performance.get_fps()
 
@@ -319,6 +331,8 @@ def video_processing_loop():
                             "fps": processing_fps,
                             "inference_time_ms": video_processor.last_inference_time
                             * 1000,
+                            "cpu": system_usage.get("cpu_percent", 0.0),
+                            "ram": system_usage.get("ram_percent", 0.0),
                         },
                         "buffer_status": {
                             "current": len(video_processor.sequence_buffer),
@@ -395,7 +409,8 @@ async def startup_event():
 
     logger.info(
         f"Configuración: NODE_API_URL={API_URL}, "
-        f"CONFIDENCE_THRESHOLD={CONFIDENCE_THRESHOLD}"
+        f"CONFIDENCE_THRESHOLD={CONFIDENCE_THRESHOLD}, "
+        f"SMOOTHING_WINDOW={SMOOTHING_WINDOW}"
     )
 
     # Inicializar cámara (local o ESP32 según .env). Nunca bloquea el arranque.
@@ -507,6 +522,36 @@ async def websocket_control(websocket: WebSocket):
                     }
                 )
 
+            elif command == "change_camera":
+                source_type = data.get("source_type", "local")
+                try:
+                    if source_type == "url":
+                        url = str(data.get("url", "")).strip()
+                        ok = await asyncio.to_thread(camera_manager.connect_url, url)
+                    else:
+                        cam_index = int(data.get("index", 0))
+                        ok = await asyncio.to_thread(
+                            camera_manager.connect_local, cam_index
+                        )
+                    video_processor.reset_classifier()
+                    await websocket.send_json(
+                        {
+                            "type": "camera_status",
+                            "success": ok,
+                            "camera_status": camera_manager.get_status(),
+                        }
+                    )
+                except Exception as e:
+                    logger.error(f"Error cambiando cámara: {e}")
+                    await websocket.send_json(
+                        {
+                            "type": "camera_status",
+                            "success": False,
+                            "camera_status": camera_manager.get_status(),
+                            "message": str(e),
+                        }
+                    )
+
             elif command == "reset_classifier":
                 try:
                     video_processor.reset_classifier()
@@ -607,6 +652,7 @@ async def health_check():
             "classes": len(classifier.classes),
         },
         "confidence_threshold": CONFIDENCE_THRESHOLD,
+        "smoothing_window": SMOOTHING_WINDOW,
     }
 
 

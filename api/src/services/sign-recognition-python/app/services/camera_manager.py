@@ -20,6 +20,8 @@ class CameraManager:
         self.latest_frame = None
         self.thread_running = False
         self.lock = threading.Lock()
+        self.current_source = None
+        self.source_type = "local"
 
     @staticmethod
     def _camera_index() -> int:
@@ -96,16 +98,61 @@ class CameraManager:
 
     def connect_local(self, cam_index: int = 0) -> bool:
         self.close()
-        cap = cv2.VideoCapture(cam_index)
-        if not cap.isOpened():
-            logger.warning("No se pudo abrir la cámara local.")
-            cap.release()
+
+        # En Windows, DirectShow (CAP_DSHOW) evita fallos de MSMF (-1072875772)
+        # con cámaras virtuales de celular (DroidCam, Iriun, Phone Link, etc.).
+        backends = [cv2.CAP_DSHOW, cv2.CAP_ANY] if os.name == "nt" else [cv2.CAP_ANY]
+        cap = None
+
+        for backend in backends:
+            candidate = cv2.VideoCapture(cam_index, backend)
+            if candidate.isOpened():
+                ret, frame = candidate.read()
+                if ret and frame is not None:
+                    cap = candidate
+                    logger.info(
+                        f"Cámara {cam_index} abierta correctamente (backend={backend}, shape={frame.shape})."
+                    )
+                    with self.lock:
+                        self.latest_frame = frame
+                    break
+                candidate.release()
+
+        if cap is None:
+            logger.warning(f"No se pudo obtener video de la cámara local (índice={cam_index}).")
             return False
 
         self.capture = cap
-
+        self.current_source = cam_index
+        self.source_type = "local"
         self._start_reading_thread()
+        return True
 
+    def connect_url(self, stream_url: str) -> bool:
+        """Conecta una cámara de celular o cámara IP por URL HTTP/MJPEG/RTSP."""
+        url = (stream_url or "").strip()
+        if not url:
+            logger.warning("URL de cámara vacía.")
+            return False
+
+        self.close()
+        logger.info(f"Conectando cámara por URL: {url}")
+        cap = cv2.VideoCapture(url)
+        if not cap.isOpened():
+            logger.warning(f"No se pudo abrir el stream de cámara: {url}")
+            cap.release()
+            return False
+
+        ret, frame = cap.read()
+        if ret and frame is not None:
+            with self.lock:
+                self.latest_frame = frame
+
+        self.capture = cap
+        self.current_source = url
+        self.source_type = "url"
+        self._start_reading_thread()
+        logger.info(f"Cámara por URL conectada correctamente: {url}")
         return True
 
     def get_frame(self) -> Optional[np.ndarray]:
@@ -114,13 +161,15 @@ class CameraManager:
                 return self.latest_frame.copy()
         return None
 
-    def get_status(self) -> Dict[str, bool]:
+    def get_status(self) -> Dict[str, object]:
         capture_open = bool(self.capture is not None and self.capture.isOpened())
         thread_alive = bool(
             self.frame_thread is not None and self.frame_thread.is_alive()
         )
         return {
             "connected": capture_open and self.thread_running and thread_alive,
+            "source": self.current_source,
+            "source_type": self.source_type,
         }
 
     def close(self):

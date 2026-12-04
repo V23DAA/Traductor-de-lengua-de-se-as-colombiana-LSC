@@ -1,7 +1,7 @@
 // src/components/Header.js
 import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Camera, Home, Activity } from 'lucide-react';
+import { Camera, Home, Activity, BookOpen } from 'lucide-react';
 import './Header.css';
 
 const Header = () => {
@@ -30,6 +30,13 @@ const Header = () => {
           >
             <Activity size={18} />
             Traducción
+          </Link>
+          <Link 
+            to="/guide" 
+            className={`nav-link ${location.pathname === '/guide' ? 'active' : ''}`}
+          >
+            <BookOpen size={18} />
+            Guía de Señas
           </Link>
         </nav>
 
