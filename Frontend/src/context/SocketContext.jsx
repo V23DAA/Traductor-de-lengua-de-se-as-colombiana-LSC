@@ -15,12 +15,15 @@ export const SocketProvider = ({ children }) => {
   const [systemStatus, setSystemStatus] = useState({});
   const [currentSession, setCurrentSession] = useState(null);
   const [notifications, setNotifications] = useState([]);
-  
+  const [videoSocket, setVideoSocket] = useState(null);
+  const [controlSocket, setControlSocket] = useState(null);
+
   // Referencias
   const videoSocketRef = useRef(null);
   const controlSocketRef = useRef(null);
   const reconnectTimeoutRef = useRef(null);
   const reconnectAttemptsRef = useRef(0);
+  const isDisposedRef = useRef(false);
 
   const BACKEND_HOST =
     typeof window !== "undefined" ? window.location.hostname : "localhost";
@@ -32,12 +35,12 @@ export const SocketProvider = ({ children }) => {
   // Agregar notificación
   const addNotification = useCallback((type, message) => {
     const notification = {
-      id: Date.now(),
+      id: Date.now() + Math.random(),
       type, // 'success', 'error', 'info', 'warning'
       message,
       timestamp: new Date().toLocaleTimeString()
     };
-    
+
     setNotifications(prev => [notification, ...prev.slice(0, 4)]);
 
     setTimeout(() => {
@@ -45,53 +48,73 @@ export const SocketProvider = ({ children }) => {
     }, 5000);
   }, []);
 
+  const closeSocketSafely = useCallback((ws) => {
+    if (!ws) return;
+    ws.onopen = null;
+    ws.onmessage = null;
+    ws.onerror = null;
+    ws.onclose = null;
+    if (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING) {
+      ws.close();
+    }
+  }, []);
+
   // Conectar WebSockets
   const connectWebSockets = useCallback(() => {
+    if (isDisposedRef.current) return;
+
+    if (reconnectTimeoutRef.current) {
+      clearTimeout(reconnectTimeoutRef.current);
+      reconnectTimeoutRef.current = null;
+    }
+
     if (reconnectAttemptsRef.current >= MAX_RECONNECT_ATTEMPTS) {
       console.error("Máximo de intentos de reconexión alcanzado");
       addNotification('error', 'No se pudo conectar al servidor. Recarga la página.');
       return;
     }
 
-    console.log(`🔌 Conectando a backend: ${BACKEND_URL} (intento ${reconnectAttemptsRef.current + 1})`);
+    console.log(`Conectando a backend: ${BACKEND_URL} (intento ${reconnectAttemptsRef.current + 1})`);
 
-    // Cerrar conexiones previas si existen
-    videoSocketRef.current?.close();
-    controlSocketRef.current?.close();
+    // Cerrar conexiones previas sin disparar reconexiones en bucle
+    closeSocketSafely(videoSocketRef.current);
+    closeSocketSafely(controlSocketRef.current);
 
     // VIDEO SOCKET
     try {
-      videoSocketRef.current = new WebSocket(`${BACKEND_URL}/ws/video`);
+      const vSocket = new WebSocket(`${BACKEND_URL}/ws/video`);
+      videoSocketRef.current = vSocket;
+      setVideoSocket(vSocket);
 
-      videoSocketRef.current.onopen = () => {
+      vSocket.onopen = () => {
+        if (isDisposedRef.current || videoSocketRef.current !== vSocket) return;
         console.log("Conectado al WebSocket de video");
         setIsConnected(true);
         reconnectAttemptsRef.current = 0;
         addNotification('success', 'Conectado al servidor de video');
       };
 
-      videoSocketRef.current.onmessage = (event) => {
+      vSocket.onmessage = (event) => {
+        if (isDisposedRef.current || videoSocketRef.current !== vSocket) return;
         try {
           const data = JSON.parse(event.data);
-          
-          // Manejar diferentes tipos de mensajes
-          switch(data.type) {
+
+          switch (data.type) {
             case 'init':
               setSystemStatus(prev => ({
                 ...prev,
                 camera_status: data.camera_status,
                 model_info: data.model_info
               }));
-              console.log("Estado inicial recibido:", data);
               break;
-            
+
             case 'camera_status':
               setSystemStatus(prev => ({
                 ...prev,
                 camera_status: data.camera_status
               }));
               break;
-            
+
             default:
               break;
           }
@@ -100,17 +123,18 @@ export const SocketProvider = ({ children }) => {
         }
       };
 
-      videoSocketRef.current.onerror = (error) => {
+      vSocket.onerror = (error) => {
+        if (isDisposedRef.current || videoSocketRef.current !== vSocket) return;
         console.error("Error en WebSocket de video:", error);
-        addNotification('error', 'Error de conexión al servidor de video');
       };
 
-      videoSocketRef.current.onclose = (event) => {
+      vSocket.onclose = (event) => {
+        if (isDisposedRef.current || videoSocketRef.current !== vSocket) return;
         console.warn(`WS de video cerrado (código: ${event.code})`);
         setIsConnected(false);
-        
+
         if (reconnectAttemptsRef.current < MAX_RECONNECT_ATTEMPTS) {
-          reconnectAttemptsRef.current++;
+          reconnectAttemptsRef.current += 1;
           addNotification('warning', `Reconectando... (${reconnectAttemptsRef.current}/${MAX_RECONNECT_ATTEMPTS})`);
           reconnectTimeoutRef.current = setTimeout(connectWebSockets, RECONNECT_DELAY);
         }
@@ -120,24 +144,28 @@ export const SocketProvider = ({ children }) => {
       addNotification('error', 'Error al crear conexión de video');
     }
 
+    // CONTROL SOCKET
     try {
-      controlSocketRef.current = new WebSocket(`${BACKEND_URL}/ws/control`);
+      const cSocket = new WebSocket(`${BACKEND_URL}/ws/control`);
+      controlSocketRef.current = cSocket;
+      setControlSocket(cSocket);
 
-      controlSocketRef.current.onopen = () => {
+      cSocket.onopen = () => {
+        if (isDisposedRef.current || controlSocketRef.current !== cSocket) return;
         console.log("Conectado al WebSocket de control");
         addNotification('success', 'Conectado al servidor de control');
       };
 
-      controlSocketRef.current.onmessage = (event) => {
+      cSocket.onmessage = (event) => {
+        if (isDisposedRef.current || controlSocketRef.current !== cSocket) return;
         try {
           const data = JSON.parse(event.data);
-          console.log("Mensaje de control recibido:", data);
-          
-          switch(data.type) {
+
+          switch (data.type) {
             case 'system_status':
               setSystemStatus(data);
               break;
-            
+
             case 'camera_status':
               setSystemStatus(prev => ({
                 ...prev,
@@ -150,28 +178,27 @@ export const SocketProvider = ({ children }) => {
                 );
               }
               break;
-            
+
             case 'session_started':
               setCurrentSession(data.session_id);
               addNotification('success', `Sesión iniciada: ${data.session_id}`);
               break;
-            
+
             case 'session_ended':
               setCurrentSession(null);
               addNotification('info', 'Sesión finalizada');
               break;
-            
+
             case 'info':
               addNotification('info', data.message);
               break;
-            
+
             case 'error':
               console.error("Error del backend:", data.message);
               addNotification('error', data.message);
               break;
-            
+
             default:
-              console.log("Tipo de mensaje desconocido:", data.type);
               break;
           }
         } catch (error) {
@@ -179,33 +206,42 @@ export const SocketProvider = ({ children }) => {
         }
       };
 
-      controlSocketRef.current.onerror = (error) => {
+      cSocket.onerror = (error) => {
+        if (isDisposedRef.current || controlSocketRef.current !== cSocket) return;
         console.error("Error en WebSocket de control:", error);
       };
 
-      controlSocketRef.current.onclose = () => {
+      cSocket.onclose = () => {
+        if (isDisposedRef.current || controlSocketRef.current !== cSocket) return;
         console.warn("WS de control cerrado");
       };
     } catch (error) {
       console.error("Error creando WebSocket de control:", error);
       addNotification('error', 'Error al crear conexión de control');
     }
-  }, [BACKEND_URL, addNotification]);
+  }, [BACKEND_URL, addNotification, closeSocketSafely]);
 
   useEffect(() => {
+    isDisposedRef.current = false;
+    reconnectAttemptsRef.current = 0;
     connectWebSockets();
-    
+
     return () => {
-      clearTimeout(reconnectTimeoutRef.current);
-      videoSocketRef.current?.close();
-      controlSocketRef.current?.close();
+      isDisposedRef.current = true;
+      if (reconnectTimeoutRef.current) {
+        clearTimeout(reconnectTimeoutRef.current);
+        reconnectTimeoutRef.current = null;
+      }
+      closeSocketSafely(videoSocketRef.current);
+      closeSocketSafely(controlSocketRef.current);
+      videoSocketRef.current = null;
+      controlSocketRef.current = null;
     };
-  }, [connectWebSockets]);
+  }, [connectWebSockets, closeSocketSafely]);
 
   const sendControlCommand = useCallback((command, data = {}) => {
     if (controlSocketRef.current?.readyState === WebSocket.OPEN) {
       const payload = { command, ...data };
-      console.log("Enviando comando:", payload);
       controlSocketRef.current.send(JSON.stringify(payload));
     } else {
       console.warn("WebSocket de control no está conectado");
@@ -233,27 +269,27 @@ export const SocketProvider = ({ children }) => {
     }
   }, [sendControlCommand, currentSession]);
 
+  const changeCamera = useCallback((payload) => {
+    sendControlCommand('change_camera', payload);
+  }, [sendControlCommand]);
+
   const removeNotification = useCallback((id) => {
     setNotifications(prev => prev.filter(n => n.id !== id));
   }, []);
 
   const value = {
-    // Estados
     isConnected,
     systemStatus,
     currentSession,
     notifications,
-    
-    // Referencias
-    videoSocket: videoSocketRef.current,
-    controlSocket: controlSocketRef.current,
-    
-    // Funciones
+    videoSocket,
+    controlSocket,
     sendControlCommand,
     getStatus,
     resetClassifier,
     startSession,
     stopSession,
+    changeCamera,
     removeNotification,
     addNotification
   };

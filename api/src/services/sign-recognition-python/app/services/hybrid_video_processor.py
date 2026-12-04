@@ -79,12 +79,15 @@ class HybridVideoProcessor:
         self.performance.start_frame()
 
         h, w = frame.shape[:2]
-        if (w, h) != self.target_resolution:
+        max_w, max_h = self.target_resolution
+        if w > max_w or h > max_h:
+            scale = min(max_w / float(w), max_h / float(h))
+            new_w = max(2, int(round(w * scale)))
+            new_h = max(2, int(round(h * scale)))
             if self.current_frame_size != (w, h):
-                logger.info(f"Ajustando resolución: {w}x{h} -> {self.target_resolution[0]}x{self.target_resolution[1]}")
+                logger.info(f"Ajustando resolución proporcional: {w}x{h} -> {new_w}x{new_h}")
                 self.current_frame_size = (w, h)
-            
-            frame = cv2.resize(frame, self.target_resolution, interpolation=cv2.INTER_LINEAR)
+            frame = cv2.resize(frame, (new_w, new_h), interpolation=cv2.INTER_LINEAR)
 
         landmarks_vector, results = self.holistic_processor.process(frame)
         has_hands = self.holistic_processor.has_hands(results)

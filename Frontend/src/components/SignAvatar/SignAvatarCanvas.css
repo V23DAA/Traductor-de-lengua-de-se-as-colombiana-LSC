@@ -1,0 +1,76 @@
+.avatar-stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 600 / 420;
+  background: #0b0d10;
+  border: 1px solid #262b33;
+  border-radius: 14px;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.avatar-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: contain;
+}
+
+.avatar-badge-top {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: 10px;
+  background: rgba(15, 18, 24, 0.9);
+  border: 1px solid #2c3440;
+  backdrop-filter: blur(6px);
+}
+
+.avatar-live-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #10b981;
+}
+
+.avatar-sign-name {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: #f8fafc;
+  letter-spacing: 0.01em;
+}
+
+.avatar-sign-code {
+  font-size: 0.75rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  color: #94a3b8;
+}
+
+.avatar-phase-pill {
+  position: absolute;
+  bottom: 12px;
+  right: 12px;
+  padding: 6px 12px;
+  border-radius: 10px;
+  background: rgba(11, 13, 16, 0.9);
+  border: 1px solid #2c3440;
+  font-size: 0.78rem;
+  color: #e2e8f0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+.phase-prefix {
+  color: #10b981;
+  font-weight: 700;
+}
+
+.phase-value {
+  color: #f8fafc;
+  font-weight: 600;
+}

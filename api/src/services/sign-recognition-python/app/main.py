@@ -522,6 +522,36 @@ async def websocket_control(websocket: WebSocket):
                     }
                 )
 
+            elif command == "change_camera":
+                source_type = data.get("source_type", "local")
+                try:
+                    if source_type == "url":
+                        url = str(data.get("url", "")).strip()
+                        ok = await asyncio.to_thread(camera_manager.connect_url, url)
+                    else:
+                        cam_index = int(data.get("index", 0))
+                        ok = await asyncio.to_thread(
+                            camera_manager.connect_local, cam_index
+                        )
+                    video_processor.reset_classifier()
+                    await websocket.send_json(
+                        {
+                            "type": "camera_status",
+                            "success": ok,
+                            "camera_status": camera_manager.get_status(),
+                        }
+                    )
+                except Exception as e:
+                    logger.error(f"Error cambiando cámara: {e}")
+                    await websocket.send_json(
+                        {
+                            "type": "camera_status",
+                            "success": False,
+                            "camera_status": camera_manager.get_status(),
+                            "message": str(e),
+                        }
+                    )
+
             elif command == "reset_classifier":
                 try:
                     video_processor.reset_classifier()
