@@ -1,9 +1,12 @@
-import React from 'react';
+import React, { useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { Camera, Cpu, Database, Zap, Users, Award } from 'lucide-react';
 import './Home.css';
 
 const Home = () => {
+  // Sección «¿Cómo funciona?», a la que lleva el segundo botón de la portada
+  const howItWorksRef = useRef(null);
+
   const features = [
     {
       icon: <Camera />,
@@ -62,8 +65,11 @@ const Home = () => {
             <Link to="/translation" className="cta-button primary">
               Comenzar Traducción
             </Link>
-            <button className="cta-button secondary">
-              Ver Demo
+            <button
+              className="cta-button secondary"
+              onClick={() => howItWorksRef.current?.scrollIntoView({ behavior: 'smooth' })}
+            >
+              Ver cómo funciona
             </button>
           </div>
         </div>
@@ -93,7 +99,7 @@ const Home = () => {
         </div>
       </section>
 
-      <section className="how-it-works">
+      <section className="how-it-works" ref={howItWorksRef}>
         <div className="container">
           <h2 className="section-title">¿Cómo Funciona?</h2>
           <div className="steps">

@@ -1,0 +1,5 @@
+# Dependencias: se instalan con npm install
+node_modules/
+
+# Variables de entorno locales (contienen claves)
+.env
