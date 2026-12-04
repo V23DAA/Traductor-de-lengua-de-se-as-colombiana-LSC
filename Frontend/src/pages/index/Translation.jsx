@@ -24,13 +24,11 @@ const Translation = () => {
     isConnected,
     systemStatus,
     currentSession,
-    recognitionMode,
     getStatus,
     resetClassifier,
     startSession,
     stopSession,
     changeCamera,
-    setRecognitionMode,
   } = useSocket();
 
   const videoCanvasRef = useRef(null);
@@ -404,30 +402,9 @@ const Translation = () => {
                   </form>
                 )}
 
-                <div className="mode-toolbar-row">
-                  <span className="camera-label">Modo de reconocimiento:</span>
-                  <div className="mode-switch">
-                    <button
-                      type="button"
-                      className={`mode-btn ${recognitionMode === "words" ? "active" : ""}`}
-                      onClick={() => setRecognitionMode("words")}
-                      disabled={!isConnected}
-                    >
-                      Palabras (28)
-                    </button>
-                    <button
-                      type="button"
-                      className={`mode-btn ${recognitionMode === "letters" ? "active" : ""}`}
-                      onClick={() => setRecognitionMode("letters")}
-                      disabled={!isConnected}
-                    >
-                      Letras A–Z (27)
-                    </button>
-                  </div>
-                  {cameraFeedback && (
-                    <span className="camera-feedback">{cameraFeedback}</span>
-                  )}
-                </div>
+                {cameraFeedback && (
+                  <div className="camera-feedback">{cameraFeedback}</div>
+                )}
               </div>
 
               <div className="video-wrapper">
@@ -449,8 +426,7 @@ const Translation = () => {
                   {systemStatus?.model_info && (
                     <div className="overlay-item model">
                       <Cpu size={14} />
-                      Modo: {recognitionMode === "letters" ? "Letras A–Z (27)" : "Palabras (28)"} ·{" "}
-                      {systemStatus.model_info.features} features
+                      Modelo: Híbrido · {systemStatus.model_info.features} features
                     </div>
                   )}
 

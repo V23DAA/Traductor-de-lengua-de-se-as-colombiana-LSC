@@ -1,16 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import './SignAvatarCanvas.css';
 
-const QUESTION_KEYS = new Set([
-  'QUE',
-  'CUAL',
-  'QUIEN',
-  'DONDE',
-  'CUANDO',
-  'CUANTO',
-  'COMO',
-  'COMO ESTAS',
-]);
+const QUESTION_KEYS = new Set(['DONDE']);
 
 function roundRect(ctx, x, y, w, h, r) {
   const radius = Math.min(r, w / 2, h / 2);
@@ -29,59 +20,36 @@ function roundRect(ctx, x, y, w, h, r) {
 
 function getPhaseLabel(signKey, progress) {
   if (signKey === 'HOLA') {
-    if (progress < 0.25) return '1. Mano en la sien';
-    if (progress < 0.75) return '2. Proyección hacia afuera';
-    return '3. Retorno a la sien';
-  }
-  if (signKey === 'BUENAS TARDES') {
-    if (progress < 0.25) return '1. Brazo horizonte';
-    if (progress < 0.75) return '2. Sol cayendo en la tarde';
+    if (progress < 0.28) return '1. Mano plana junto a la sien/mejilla';
+    if (progress < 0.78) return '2. Saludo militar amplio hacia afuera';
     return '3. Retorno fluido';
   }
-  if (signKey === 'BUENAS NOCHES') {
-    if (progress < 0.25) return '1. Brazo horizonte';
-    if (progress < 0.75) return '2. Sol ocultándose';
-    return '3. Retorno fluido';
-  }
-  if (signKey === 'BUENOS DIAS') {
-    if (progress < 0.25) return '1. Inicio en barbilla';
-    if (progress < 0.75) return '2. Amanecer ascendente';
+  if (signKey === 'ADIOS') {
+    if (progress < 0.20) return '1. Mano abierta elevada junto al hombro';
+    if (progress < 0.82) return '2. Vaivén amplio de despedida';
     return '3. Retorno fluido';
   }
   if (signKey === 'GRACIAS') {
-    if (progress < 0.25) return '1. Yemas en el mentón';
-    if (progress < 0.75) return '2. Proyección al frente';
+    if (progress < 0.40) return '1. Yemas tocando el mentón';
+    if (progress < 0.86) return '2. Bajar y posar sobre la mano izquierda';
     return '3. Retorno fluido';
   }
-  if (signKey === 'PERMISO') {
-    if (progress < 0.25) return '1. Palma base horizontal';
-    if (progress < 0.75) return '2. Deslizamiento hacia adelante';
-    return '3. Retorno fluido';
-  }
-  if (signKey === 'PORFAVOR' || signKey === 'PERDON') {
-    return 'Círculo suave en el pecho';
-  }
+  if (signKey === 'BIEN') return 'Puño firme con pulgar hacia arriba (👍)';
+  if (signKey === 'MAL') return 'Brazo horizontal al pecho con pulgar abajo (👎)';
+  if (signKey === 'DONDE') return 'Ambas manos abiertas a los lados (palmas arriba)';
   if (signKey === 'SORDO') {
-    return progress < 0.48 ? '1. Toque en la oreja' : '2. Toque en la boca';
+    return progress < 0.48 ? '1. Índice en la oreja derecha' : '2. Índice hacia la boca/mentón';
   }
-  if (signKey === 'LETRA_M') return '3 dedos doblados sobre el pulgar';
-  if (signKey === 'LETRA_N') return '2 dedos doblados sobre el pulgar';
-  if (signKey === 'LETRA_Ñ') return 'Postura de N con oscilación lateral';
-  if (signKey === 'LETRA_J') return 'Meñique trazando curva de la J';
-  if (signKey === 'LETRA_Z') return 'Índice trazando zigzag de la Z';
-  if (signKey.startsWith('LETRA_')) return 'Configuración dactilológica estática';
-  if (progress < 0.25) return 'Paso 1: Postura inicial';
-  if (progress < 0.75) return 'Paso 2: Trayectoria principal';
-  return 'Paso 3: Retorno';
+  if (signKey === 'YO') return 'Índice señalando el centro del pecho';
+  if (signKey === 'NOSOTROS') return 'Arco horizontal frente al pecho de hombro a hombro';
+  return 'Ejecución LSC';
 }
 
 function drawTorso(ctx, cx, hy, slx, srx, sy) {
   ctx.save();
-  // Cuello
   ctx.fillStyle = '#1f2937';
   ctx.fillRect(cx - 14, hy + 28, 28, 34);
 
-  // Torso
   const torsoGrad = ctx.createLinearGradient(0, sy, 0, sy + 175);
   torsoGrad.addColorStop(0, '#0f766e');
   torsoGrad.addColorStop(1, '#111827');
@@ -98,7 +66,6 @@ function drawTorso(ctx, cx, hy, slx, srx, sy) {
   ctx.fill();
   ctx.stroke();
 
-  // Emblema LSC en pecho
   ctx.fillStyle = 'rgba(16, 185, 129, 0.18)';
   ctx.beginPath();
   ctx.arc(cx, sy + 52, 20, 0, Math.PI * 2);
@@ -126,12 +93,10 @@ function drawHead(ctx, x, y, tSec, signKey) {
   ctx.fill();
   ctx.stroke();
 
-  // Visor oscuro
   ctx.fillStyle = '#0b1220';
   roundRect(ctx, x - 33, y - 27, 66, 54, 13);
   ctx.fill();
 
-  // Cejas (fruncidas en preguntas LSC)
   const isQuestion = QUESTION_KEYS.has(signKey);
   ctx.strokeStyle = '#34d399';
   ctx.lineWidth = 2.2;
@@ -150,7 +115,6 @@ function drawHead(ctx, x, y, tSec, signKey) {
   }
   ctx.stroke();
 
-  // Ojos con parpadeo natural cada 3.5 s
   const isBlinking = (tSec % 3.5) > 3.36;
   ctx.fillStyle = '#34d399';
   if (!isBlinking) {
@@ -174,7 +138,6 @@ function drawHead(ctx, x, y, tSec, signKey) {
     ctx.stroke();
   }
 
-  // Expresión bucal
   ctx.strokeStyle = '#34d399';
   ctx.lineWidth = 2.2;
   ctx.beginPath();
@@ -192,7 +155,6 @@ function drawArm(ctx, sx, sy, ex, ey, wx, wy) {
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
 
-  // Brazo superior (hombro -> codo)
   ctx.strokeStyle = '#3b82f6';
   ctx.lineWidth = 13;
   ctx.beginPath();
@@ -200,7 +162,6 @@ function drawArm(ctx, sx, sy, ex, ey, wx, wy) {
   ctx.lineTo(ex, ey);
   ctx.stroke();
 
-  // Antebrazo (codo -> muñeca)
   ctx.strokeStyle = '#10b981';
   ctx.lineWidth = 11;
   ctx.beginPath();
@@ -208,7 +169,6 @@ function drawArm(ctx, sx, sy, ex, ey, wx, wy) {
   ctx.lineTo(wx, wy);
   ctx.stroke();
 
-  // Articulaciones
   ctx.fillStyle = '#f8fafc';
   [
     [sx, sy, 6],
@@ -235,18 +195,24 @@ function drawHandSymbol(ctx, x, y, cfg) {
   ctx.fill();
   ctx.stroke();
 
-  if (cfg.isM || cfg.isN) {
-    const count = cfg.isM ? 3 : 2;
-    ctx.strokeStyle = '#f59e0b';
-    ctx.lineWidth = 3.5;
+  if (cfg.thumbUp) {
+    // Pulgar destacado hacia arriba (BIEN)
+    ctx.strokeStyle = '#fde047';
+    ctx.lineWidth = 6;
     ctx.lineCap = 'round';
-    for (let i = 0; i < count; i += 1) {
-      const offX = (i - (count - 1) / 2) * 8.5;
-      ctx.beginPath();
-      ctx.moveTo(offX, 2);
-      ctx.lineTo(offX, 22);
-      ctx.stroke();
-    }
+    ctx.beginPath();
+    ctx.moveTo(0, -6);
+    ctx.lineTo(0, -28);
+    ctx.stroke();
+  } else if (cfg.thumbDown) {
+    // Pulgar destacado hacia abajo (MAL)
+    ctx.strokeStyle = '#f87171';
+    ctx.lineWidth = 6;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(0, 6);
+    ctx.lineTo(0, 30);
+    ctx.stroke();
   } else if (cfg.isPointing) {
     ctx.strokeStyle = '#34d399';
     ctx.lineWidth = 4.5;
@@ -255,6 +221,16 @@ function drawHandSymbol(ctx, x, y, cfg) {
     ctx.moveTo(0, -4);
     ctx.lineTo(0, -28);
     ctx.stroke();
+  } else if (cfg.flat) {
+    ctx.strokeStyle = '#34d399';
+    ctx.lineWidth = 3.6;
+    ctx.lineCap = 'round';
+    for (let i = -1.5; i <= 1.5; i += 1) {
+      ctx.beginPath();
+      ctx.moveTo(i * 4, -5);
+      ctx.lineTo(i * 4.2, -25);
+      ctx.stroke();
+    }
   } else if (cfg.open) {
     ctx.strokeStyle = '#34d399';
     ctx.lineWidth = 3.5;
@@ -269,7 +245,18 @@ function drawHandSymbol(ctx, x, y, cfg) {
   ctx.restore();
 }
 
-function drawMotionArrow(ctx, fx, fy, tx, ty, color, label) {
+function drawContactRing(ctx, x, y, color) {
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 2.4;
+  ctx.setLineDash([4, 3]);
+  ctx.beginPath();
+  ctx.arc(x, y, 22, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawMotionArrow(ctx, fx, fy, tx, ty, color, label, curveLift = -22) {
   ctx.save();
   ctx.strokeStyle = color;
   ctx.fillStyle = color;
@@ -277,14 +264,13 @@ function drawMotionArrow(ctx, fx, fy, tx, ty, color, label) {
   ctx.setLineDash([6, 4]);
 
   const midX = (fx + tx) / 2;
-  const midY = (fy + ty) / 2 - 22;
+  const midY = (fy + ty) / 2 + curveLift;
 
   ctx.beginPath();
   ctx.moveTo(fx, fy);
   ctx.quadraticCurveTo(midX, midY, tx, ty);
   ctx.stroke();
 
-  // Punta de flecha
   ctx.setLineDash([]);
   const angle = Math.atan2(ty - midY, tx - midX);
   ctx.beginPath();
@@ -298,16 +284,16 @@ function drawMotionArrow(ctx, fx, fy, tx, ty, color, label) {
     ctx.font = '600 11px Segoe UI, sans-serif';
     ctx.textAlign = 'center';
     const textWidth = ctx.measureText(label).width;
-    const pillX = midX - textWidth / 2 - 8;
-    const pillY = midY - 22;
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
-    roundRect(ctx, pillX, pillY, textWidth + 16, 20, 6);
+    const pillX = Math.max(12, Math.min(588 - (textWidth + 16), midX - textWidth / 2 - 8));
+    const pillY = Math.max(46, midY - 24);
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
+    roundRect(ctx, pillX, pillY, textWidth + 16, 21, 6);
     ctx.fill();
     ctx.strokeStyle = color;
     ctx.lineWidth = 1;
     ctx.stroke();
     ctx.fillStyle = '#f8fafc';
-    ctx.fillText(label, midX, pillY + 14);
+    ctx.fillText(label, pillX + (textWidth + 16) / 2, pillY + 14.5);
   }
   ctx.restore();
 }
@@ -330,243 +316,154 @@ function renderFullBodyView(ctx, W, H, p, ease, tSec, signKey) {
   let wrRY = 342;
 
   let leftHandConfig = { open: false };
-  let rightHandConfig = { open: true, angle: 0 };
+  let rightHandConfig = { flat: true, angle: 0 };
   let motionArrow = null;
+  let contactRing = null;
 
-  if (signKey === 'BUENAS TARDES') {
-    elLX = cx - 74;
-    elLY = 258;
-    wrLX = cx - 8;
-    wrLY = 258;
-    leftHandConfig = { open: true, angle: -Math.PI / 2 };
-
-    const startX = cx - 16;
-    const startY = 198;
-    const endX = cx + 95;
-    const endY = 278;
-    wrRX = startX + (endX - startX) * ease;
-    wrRY = startY + (endY - startY) * ease + Math.sin(ease * Math.PI) * 20;
-    elRX = cx + 68 + Math.sin(ease * Math.PI) * 18;
-    elRY = 240;
-    rightHandConfig = { open: true, angle: -0.2 - ease * 0.4 };
-    motionArrow = { fromX: startX, fromY: startY, toX: endX, toY: endY, color: '#f59e0b', text: 'Sol cayendo (Tardes)' };
-  } else if (signKey === 'BUENAS NOCHES') {
-    elLX = cx - 80;
-    elLY = 258;
-    wrLX = cx + 2;
-    wrLY = 258;
-    leftHandConfig = { open: true, angle: -Math.PI / 2 };
-
+  if (signKey === 'HOLA') {
+    // Validado en video (03:56-04:01): brazo derecho elevado en horizontal junto a sien/mejilla saliendo afuera
     const startX = cx + 44;
-    const startY = 166;
-    const endX = cx - 10;
-    const endY = 280;
-    wrRX = startX + (endX - startX) * ease;
-    wrRY = startY + (endY - startY) * ease - Math.sin(ease * Math.PI) * 26;
-    elRX = cx + 82;
-    elRY = 220;
-    rightHandConfig = { open: true, angle: 0.3 + ease * 0.45 };
-    motionArrow = { fromX: startX, fromY: startY, toX: endX, toY: endY, color: '#60a5fa', text: 'Ocultamiento (Noches)' };
-  } else if (signKey === 'BUENOS DIAS') {
-    const startX = cx;
-    const startY = 162;
-    const endX = cx + 96;
-    const endY = 118;
+    const startY = 112;
+    const endX = cx + 178;
+    const endY = 92;
     wrRX = startX + (endX - startX) * ease;
     wrRY = startY + (endY - startY) * ease - Math.sin(ease * Math.PI) * 20;
-    elRX = cx + 64 + ease * 22;
-    elRY = 238 - ease * 18;
-    rightHandConfig = { open: true, angle: -0.3 + ease * 0.4 };
-    motionArrow = { fromX: startX, fromY: startY, toX: endX, toY: endY, color: '#38bdf8', text: 'Amanecer ascendente' };
-  } else if (signKey === 'HOLA') {
-    // En LSC: nace en la sien derecha y se proyecta hacia afuera y adelante
-    const startX = cx + 46;
-    const startY = 100;
-    const endX = cx + 148;
-    const endY = 128;
-    wrRX = startX + (endX - startX) * ease;
-    wrRY = startY + (endY - startY) * ease - Math.sin(ease * Math.PI) * 10;
-    elRX = cx + 80 + ease * 40;
-    elRY = 186 + ease * 26;
-    rightHandConfig = { open: true, angle: -0.25 + ease * 0.5 };
-    motionArrow = { fromX: startX, fromY: startY, toX: endX, toY: endY, color: '#10b981', text: 'De la sien hacia afuera (LSC)' };
-  } else if (signKey === 'GRACIAS') {
-    const startX = cx;
-    const startY = 152;
-    const endX = cx + 10;
-    const endY = 232;
-    wrRX = startX + (endX - startX) * ease;
-    wrRY = startY + (endY - startY) * ease;
-    elRX = cx + 52;
-    elRY = 244;
-    rightHandConfig = { open: true, angle: 0.1 };
-    motionArrow = { fromX: startX, fromY: startY, toX: endX, toY: endY, color: '#f43f5e', text: 'Del mentón hacia adelante' };
-  } else if (signKey === 'PERMISO') {
-    elLX = cx - 78;
-    elLY = 260;
-    wrLX = cx - 8;
-    wrLY = 260;
-    leftHandConfig = { open: true, angle: -Math.PI / 2 };
-
-    const startX = cx - 42;
-    const startY = 244;
-    const endX = cx + 46;
-    const endY = 244;
-    wrRX = startX + (endX - startX) * ease;
-    wrRY = startY;
-    elRX = cx + 70;
-    elRY = 278;
-    rightHandConfig = { open: true, angle: -Math.PI / 4 };
-    motionArrow = { fromX: startX, fromY: startY, toX: endX, toY: endY, color: '#a78bfa', text: 'Deslizar pidiendo paso' };
-  } else if (signKey === 'PORFAVOR' || signKey === 'PERDON') {
-    const angle = p * Math.PI * 2;
-    wrRX = cx + Math.cos(angle) * 22;
-    wrRY = 216 + Math.sin(angle) * 15;
-    elRX = cx + 76;
-    elRY = 264;
-    rightHandConfig = { open: true, angle: -0.1 };
+    elRX = cx + 108 + ease * 36;
+    elRY = 154 - ease * 10;
+    rightHandConfig = { flat: true, angle: -0.3 + ease * 0.65 };
     motionArrow = {
-      fromX: cx - 22,
-      fromY: 216,
-      toX: cx + 22,
-      toY: 216,
-      color: signKey === 'PORFAVOR' ? '#a855f7' : '#fb7185',
-      text: signKey === 'PORFAVOR' ? 'Círculo suave en el pecho' : 'Disculpa circular en el pecho',
+      fromX: startX,
+      fromY: startY,
+      toX: endX,
+      toY: endY,
+      color: '#10b981',
+      text: 'Saludo militar amplio (LSC)',
+      curveLift: -28,
     };
-  } else if (signKey === 'BIENVENIDO') {
-    const inSweep = (1 - ease) * 44;
-    wrLX = cx - 88 + inSweep;
-    wrLY = 216 + (1 - ease) * 18;
-    wrRX = cx + 88 - inSweep;
-    wrRY = 216 + (1 - ease) * 18;
-    elLX = cx - 108;
-    elLY = 260;
-    elRX = cx + 108;
-    elRY = 260;
-    leftHandConfig = { open: true, angle: 0.3 - ease * 0.3 };
-    rightHandConfig = { open: true, angle: -0.3 + ease * 0.3 };
-    motionArrow = { fromX: cx + 88, fromY: 234, toX: cx + 44, toY: 216, color: '#06b6d4', text: 'Acogida hacia el pecho' };
   } else if (signKey === 'ADIOS') {
-    const wave = Math.sin(p * Math.PI * 6) * 20;
-    wrRX = cx + 108 + wave;
-    wrRY = 124 + Math.abs(wave) * 0.2;
-    elRX = cx + 114;
+    // Validado en video (00:30-00:37): mano derecha abierta elevada junto al hombro/cabeza en vaivén
+    const wave = Math.sin(p * Math.PI * 6) * 26;
+    elRX = cx + 124;
     elRY = 208;
-    rightHandConfig = { open: true, angle: wave * 0.02 };
-    motionArrow = { fromX: cx + 88, fromY: 124, toX: cx + 128, toY: 124, color: '#38bdf8', text: 'Despedida en vaivén' };
+    wrRX = cx + 132 + wave;
+    wrRY = 122 + Math.abs(wave) * 0.2;
+    rightHandConfig = { open: true, angle: wave * 0.018 };
+    motionArrow = {
+      fromX: cx + 104,
+      fromY: 118,
+      toX: cx + 160,
+      toY: 118,
+      color: '#38bdf8',
+      text: 'Mano abierta en despedida (LSC)',
+      curveLift: -22,
+    };
+  } else if (signKey === 'GRACIAS') {
+    // Validado en video (E04 00:16 -> 00:17): del mentón hacia la palma izquierda al pecho
+    elLX = cx - 76;
+    elLY = 266;
+    wrLX = cx - 10;
+    wrLY = 260;
+    leftHandConfig = { flat: true, angle: -Math.PI / 2 };
+
+    const startX = cx + 4;
+    const startY = 152;
+    const endX = cx - 4;
+    const endY = 248;
+    wrRX = startX + (endX - startX) * ease;
+    wrRY = startY + (endY - startY) * ease;
+    elRX = cx + 64 + ease * 10;
+    elRY = 246 + ease * 12;
+    rightHandConfig = { flat: true, angle: 0.2 + ease * 0.6 };
+    if (ease > 0.7) {
+      contactRing = { x: cx - 6, y: 254, color: '#f43f5e' };
+    }
+    motionArrow = { fromX: startX, fromY: startY, toX: endX, toY: endY, color: '#f43f5e', text: 'Del mentón a la mano izquierda' };
   } else if (signKey === 'BIEN') {
-    const startX = cx;
-    const startY = 154;
-    const endX = cx + 44;
-    const endY = 210;
-    wrRX = startX + (endX - startX) * ease;
-    wrRY = startY + (endY - startY) * ease;
-    elRX = cx + 64;
-    elRY = 244;
-    rightHandConfig = { open: true, angle: 0.2 };
-    motionArrow = { fromX: startX, fromY: startY, toX: endX, toY: endY, color: '#10b981', text: 'Proyección afirmativa' };
+    // Validado en video (E05 00:24 -> 00:26): pulgar arriba firme frente al hombro derecho
+    const pulse = Math.sin(ease * Math.PI) * 8;
+    elRX = cx + 114;
+    elRY = 258;
+    wrRX = cx + 106;
+    wrRY = 212 - pulse;
+    rightHandConfig = { thumbUp: true, angle: 0 };
+    motionArrow = {
+      fromX: cx + 106,
+      fromY: 226,
+      toX: cx + 106,
+      toY: 180,
+      color: '#10b981',
+      text: 'Pulgar arriba firme (BIEN)',
+      curveLift: 0,
+    };
   } else if (signKey === 'MAL') {
-    const startX = cx;
-    const startY = 154;
-    const endX = cx + 46;
-    const endY = 226;
-    wrRX = startX + (endX - startX) * ease;
-    wrRY = startY + (endY - startY) * ease;
-    elRX = cx + 68;
-    elRY = 246;
-    rightHandConfig = { open: true, angle: (Math.PI / 2) * ease };
-    motionArrow = { fromX: startX, fromY: startY, toX: endX, toY: endY, color: '#ef4444', text: 'Giro de palma hacia abajo' };
+    // Validado en video (E31-E32 04:07 -> 04:15): brazo derecho horizontal al pecho con pulgar abajo
+    const dip = ease * 16;
+    elRX = cx + 124;
+    elRY = 236;
+    wrRX = cx + 22;
+    wrRY = 236 + dip;
+    rightHandConfig = { thumbDown: true, angle: 0 };
+    motionArrow = {
+      fromX: cx + 22,
+      fromY: 226,
+      toX: cx + 22,
+      toY: 274,
+      color: '#ef4444',
+      text: 'Brazo al pecho + pulgar abajo (MAL)',
+      curveLift: 0,
+    };
+  } else if (signKey === 'DONDE') {
+    // Validado en video (E08 00:42 -> 00:44): ambas manos abiertas a los costados palmas arriba
+    const spread = ease * 24;
+    elLX = cx - 96;
+    elLY = 266;
+    wrLX = cx - 98 - spread;
+    wrLY = 232;
+    leftHandConfig = { open: true, angle: -0.65 - ease * 0.25 };
+
+    elRX = cx + 96;
+    elRY = 266;
+    wrRX = cx + 98 + spread;
+    wrRY = 232;
+    rightHandConfig = { open: true, angle: 0.65 + ease * 0.25 };
+    motionArrow = {
+      fromX: cx + 92,
+      fromY: 232,
+      toX: cx + 132,
+      toY: 232,
+      color: '#f59e0b',
+      text: 'Ambas manos abiertas a los lados',
+      curveLift: -20,
+    };
   } else if (signKey === 'SORDO') {
-    const earX = cx + 46;
-    const earY = 108;
-    const lipX = cx + 14;
-    const lipY = 144;
+    // Validado en video (E30 04:02): de la oreja derecha hacia la boca/mentón
+    const earX = cx + 48;
+    const earY = 110;
+    const lipX = cx + 16;
+    const lipY = 148;
     wrRX = earX + (lipX - earX) * ease;
     wrRY = earY + (lipY - earY) * ease;
-    elRX = cx + 86;
-    elRY = 200;
-    rightHandConfig = { open: false, isPointing: true, angle: -0.25 };
-    motionArrow = { fromX: earX, fromY: earY, toX: lipX, toY: lipY, color: '#f59e0b', text: 'Oreja hacia la boca' };
-  } else if (signKey === 'YO') {
-    wrRX = cx + 14 - ease * 14;
-    wrRY = 212 + Math.sin(ease * Math.PI) * 6;
-    elRX = cx + 68;
-    elRY = 258;
-    rightHandConfig = { open: false, isPointing: true, angle: -Math.PI / 2 };
-    motionArrow = { fromX: cx + 44, fromY: 212, toX: cx, toY: 212, color: '#10b981', text: 'Señalar el propio pecho' };
-  } else if (signKey === 'TU' || signKey === 'USTED') {
-    const startX = cx + 32;
-    const startY = 222;
-    const endX = cx + 46;
-    const endY = 176;
-    wrRX = startX + (endX - startX) * ease;
-    wrRY = startY + (endY - startY) * ease;
-    elRX = cx + 72;
-    elRY = 246;
-    rightHandConfig = { open: false, isPointing: true, angle: 0.1 };
-    motionArrow = { fromX: startX, fromY: startY, toX: endX, toY: endY, color: '#38bdf8', text: 'Señalar al interlocutor' };
-  } else if (signKey === 'EL' || signKey === 'ELLA') {
-    const startX = cx + 42;
-    const startY = 212;
-    const endX = cx + 102;
-    const endY = 194;
-    wrRX = startX + (endX - startX) * ease;
-    wrRY = startY + (endY - startY) * ease;
-    elRX = cx + 82;
-    elRY = 250;
-    rightHandConfig = { open: false, isPointing: true, angle: 0.45 };
-    motionArrow = { fromX: startX, fromY: startY, toX: endX, toY: endY, color: '#38bdf8', text: 'Referencia lateral' };
-  } else if (signKey === 'NOSOTROS') {
-    const arc = ease * Math.PI;
-    wrRX = cx + Math.cos(arc) * 56;
-    wrRY = 212 - Math.sin(arc) * 20;
-    elRX = cx + 74;
-    elRY = 260;
-    rightHandConfig = { open: false, isPointing: true, angle: -0.2 };
-    motionArrow = { fromX: cx + 56, fromY: 212, toX: cx - 56, toY: 212, color: '#10b981', text: 'Arco inclusivo' };
-  } else if (signKey === 'USTEDES') {
-    const sweep = (ease - 0.5) * 84;
-    wrRX = cx + sweep;
-    wrRY = 192 + Math.sin(ease * Math.PI) * 10;
-    elRX = cx + 72;
-    elRY = 250;
-    rightHandConfig = { open: false, isPointing: true, angle: 0.1 };
-    motionArrow = { fromX: cx - 42, fromY: 192, toX: cx + 42, toY: 192, color: '#38bdf8', text: 'Barrido hacia la audiencia' };
-  } else if (signKey === 'COMO ESTAS' || signKey === 'COMO' || signKey === 'DONDE') {
-    const spread = ease * 32;
-    wrLX = cx - 48 - spread;
-    wrLY = 230;
-    wrRX = cx + 48 + spread;
-    wrRY = 230;
-    elLX = cx - 90;
-    elLY = 270;
-    elRX = cx + 90;
-    elRY = 270;
-    leftHandConfig = { open: true, angle: -0.35 - ease * 0.4 };
-    rightHandConfig = { open: true, angle: 0.35 + ease * 0.4 };
-    motionArrow = { fromX: cx + 48, fromY: 230, toX: cx + 80, toY: 230, color: '#f59e0b', text: 'Palmas rotando hacia afuera' };
-  } else if (QUESTION_KEYS.has(signKey)) {
-    const shimmer = Math.sin(p * Math.PI * 8) * 10;
-    wrRX = cx + 48 + shimmer;
-    wrRY = 218 + Math.abs(shimmer) * 0.3;
-    elRX = cx + 78;
-    elRY = 258;
-    rightHandConfig = { open: true, angle: 0.25 + shimmer * 0.02 };
-    motionArrow = { fromX: cx + 34, fromY: 218, toX: cx + 62, toY: 218, color: '#eab308', text: 'Gesto interrogativo LSC' };
-  } else if (signKey === 'LETRA_M' || signKey === 'LETRA_N' || signKey === 'LETRA_Ñ') {
-    const sway = signKey === 'LETRA_Ñ' ? Math.sin(p * Math.PI * 6) * 14 : 0;
-    wrRX = cx + 42 + sway;
-    wrRY = 200 + Math.sin(ease * Math.PI) * 5;
-    elRX = cx + 80;
-    elRY = 258;
-    rightHandConfig = { open: false, isM: signKey === 'LETRA_M', isN: signKey !== 'LETRA_M' };
-  } else {
-    // Letras del abecedario en vista de cuerpo
-    wrRX = cx + 66;
-    wrRY = 196 + Math.sin(ease * Math.PI) * 8;
     elRX = cx + 92;
-    elRY = 256;
-    rightHandConfig = { open: true, angle: 0 };
+    elRY = 198;
+    rightHandConfig = { isPointing: true, angle: -0.25 };
+    motionArrow = { fromX: earX, fromY: earY, toX: lipX, toY: lipY, color: '#f59e0b', text: 'De la oreja hacia la boca' };
+  } else if (signKey === 'YO') {
+    // Validado en video (detail_yo.jpg 89s-91s): índice señalando el centro del pecho
+    wrRX = cx + 22 - ease * 20;
+    wrRY = 224;
+    elRX = cx + 76;
+    elRY = 264;
+    rightHandConfig = { isPointing: true, angle: -Math.PI / 2 };
+    motionArrow = { fromX: cx + 44, fromY: 224, toX: cx + 2, toY: 224, color: '#10b981', text: 'Señalar el propio pecho' };
+  } else if (signKey === 'NOSOTROS') {
+    // Validado en video (E12 01:19 -> 01:22): arco horizontal frente al pecho de hombro a hombro
+    const arc = ease * Math.PI;
+    wrRX = cx + Math.cos(arc) * 58;
+    wrRY = 216 - Math.sin(arc) * 18;
+    elRX = cx + 76;
+    elRY = 262;
+    rightHandConfig = { isPointing: true, angle: -0.2 };
+    motionArrow = { fromX: cx + 58, fromY: 216, toX: cx - 58, toY: 216, color: '#10b981', text: 'Arco frente al pecho (Nosotros)' };
   }
 
   drawTorso(ctx, cx, headY, shLX, shRX, shY);
@@ -576,23 +473,34 @@ function renderFullBodyView(ctx, W, H, p, ease, tSec, signKey) {
   drawHandSymbol(ctx, wrRX, wrRY, rightHandConfig);
   drawHead(ctx, headX, headY, tSec, signKey);
 
+  if (contactRing) {
+    drawContactRing(ctx, contactRing.x, contactRing.y, contactRing.color);
+  }
   if (motionArrow) {
-    drawMotionArrow(ctx, motionArrow.fromX, motionArrow.fromY, motionArrow.toX, motionArrow.toY, motionArrow.color, motionArrow.text);
+    drawMotionArrow(
+      ctx,
+      motionArrow.fromX,
+      motionArrow.fromY,
+      motionArrow.toX,
+      motionArrow.toY,
+      motionArrow.color,
+      motionArrow.text,
+      motionArrow.curveLift ?? -22
+    );
   }
 }
 
 function drawZoomFinger(ctx, x, y, w, h, state, label) {
   ctx.save();
   const isActive = state === 'up' || state === 'down' || state === 'side' || state === 'curved';
-  ctx.fillStyle = isActive ? '#34d399' : '#1e293b';
-  ctx.strokeStyle = isActive ? '#a7f3d0' : '#475569';
+  ctx.fillStyle = state === 'down' ? '#f87171' : isActive ? '#34d399' : '#1e293b';
+  ctx.strokeStyle = state === 'down' ? '#fecaca' : isActive ? '#a7f3d0' : '#475569';
   ctx.lineWidth = 2;
 
   roundRect(ctx, x, y, w, h, 9);
   ctx.fill();
   ctx.stroke();
 
-  // Articulación / nudillo
   ctx.fillStyle = isActive ? 'rgba(255,255,255,0.45)' : 'rgba(148,163,184,0.25)';
   ctx.beginPath();
   ctx.arc(x + w / 2, y + h / 2, 3.2, 0, Math.PI * 2);
@@ -624,15 +532,15 @@ function drawHandBanner(ctx, y, text, color) {
   ctx.restore();
 }
 
-function renderHandZoomView(ctx, W, H, p, ease, sign) {
+function renderHandZoomView(ctx, W, H, sign) {
   const cx = W / 2;
-  const cy = H / 2 + 12;
+  const cy = H / 2 + 10;
 
   ctx.save();
   ctx.fillStyle = '#94a3b8';
   ctx.font = '600 11px Segoe UI, sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText('VISTA DETALLADA DE CONFIGURACIÓN DE DEDOS (LSC)', cx, 32);
+  ctx.fillText('CONFIGURACIÓN BASE DE LA MANO (LSC)', cx, 32);
 
   const spec = sign?.handSpec || {
     thumb: 'side',
@@ -640,32 +548,8 @@ function renderHandZoomView(ctx, W, H, p, ease, sign) {
     banner: `${(sign?.label || sign?.key || '').toUpperCase()} — CONFIGURACIÓN DE MANO`,
   };
 
-  // Pequeña traslación dinámica para J, Z o Ñ
-  let offsetX = 0;
-  let offsetY = 0;
-  if (spec.motion === 'wave_enie') {
-    offsetX = Math.sin(p * Math.PI * 6) * 20;
-  } else if (spec.motion === 'curve_j') {
-    offsetX = -Math.sin(ease * Math.PI) * 24;
-    offsetY = Math.sin(ease * Math.PI) * 20;
-  } else if (spec.motion === 'zigzag_z') {
-    if (p < 0.33) {
-      offsetX = -26 + (p / 0.33) * 52;
-      offsetY = -20;
-    } else if (p < 0.66) {
-      const k = (p - 0.33) / 0.33;
-      offsetX = 26 - k * 52;
-      offsetY = -20 + k * 40;
-    } else {
-      const k = (p - 0.66) / 0.34;
-      offsetX = -26 + k * 52;
-      offsetY = 20;
-    }
-  }
+  ctx.translate(cx, cy);
 
-  ctx.translate(cx + offsetX, cy + offsetY);
-
-  // Palma
   const palmW = 114;
   const palmH = 116;
   const palmGrad = ctx.createLinearGradient(0, -palmH / 2, 0, palmH / 2);
@@ -678,7 +562,6 @@ function renderHandZoomView(ctx, W, H, p, ease, sign) {
   ctx.fill();
   ctx.stroke();
 
-  // Dibujar los 4 dedos principales (Índice, Medio, Anular, Meñique)
   const names = ['Índ.', 'Med.', 'Anul.', 'Meñ.'];
   const baseX = [-44, -17, 10, 35];
   const heights = [74, 80, 74, 62];
@@ -690,61 +573,27 @@ function renderHandZoomView(ctx, W, H, p, ease, sign) {
     const w = widths[idx];
 
     if (state === 'up') {
-      const crossShift = spec.crossedR && idx === 1 ? -14 : 0;
-      drawZoomFinger(ctx, x + crossShift, -palmH / 2 - heights[idx] + 8, w, heights[idx], 'up', names[idx]);
-    } else if (state === 'down') {
-      drawZoomFinger(ctx, x, -palmH / 2 + 4, w, 66, 'down', names[idx]);
+      drawZoomFinger(ctx, x, -palmH / 2 - heights[idx] + 8, w, heights[idx], 'up', names[idx]);
     } else if (state === 'curved') {
       drawZoomFinger(ctx, x, -palmH / 2 - 28, w, 46, 'curved', names[idx]);
-    } else if (state === 'side') {
-      drawZoomFinger(ctx, -palmW / 2 - 58, -palmH / 2 + 6 + idx * 24, 62, 20, 'side', names[idx]);
     } else {
-      // folded
       drawZoomFinger(ctx, x, -palmH / 2 + 16, w, 28, 'folded', '');
     }
   });
 
-  // Dibujar pulgar según especificación
   if (spec.thumb === 'upright') {
-    drawZoomFinger(ctx, -palmW / 2 - 22, -26, 22, 62, 'up', 'Pulgar');
+    drawZoomFinger(ctx, -palmW / 2 - 22, -40, 22, 68, 'up', 'Pulgar');
+  } else if (spec.thumb === 'down') {
+    drawZoomFinger(ctx, -palmW / 2 - 22, 22, 22, 68, 'down', 'Pulgar abajo');
   } else if (spec.thumb === 'side') {
     drawZoomFinger(ctx, -palmW / 2 - 56, 4, 58, 22, 'side', 'Pulgar');
   } else if (spec.thumb === 'crossed') {
     drawZoomFinger(ctx, -38, 8, 72, 22, 'curved', 'Pulgar');
-  } else if (spec.thumb === 'curved') {
-    drawZoomFinger(ctx, -palmW / 2 - 18, 2, 34, 46, 'curved', 'Pulgar');
   } else {
-    // hidden (debajo de dedos en M, N, Ñ, P, Q, T)
-    ctx.save();
-    ctx.fillStyle = 'rgba(245, 158, 11, 0.25)';
-    ctx.strokeStyle = '#f59e0b';
-    ctx.lineWidth = 2;
-    ctx.setLineDash([4, 3]);
-    roundRect(ctx, -46, 16, 42, 24, 9);
-    ctx.fill();
-    ctx.stroke();
-    ctx.setLineDash([]);
-    ctx.fillStyle = '#fde68a';
-    ctx.font = '600 9px Segoe UI, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText('Pulgar oculto', -25, 52);
-    ctx.restore();
+    drawZoomFinger(ctx, -palmW / 2 - 18, 2, 34, 46, 'curved', 'Pulgar');
   }
 
-  // Indicador visual de círculo cerrado para Letra O
-  if (spec.closedO) {
-    ctx.strokeStyle = '#f59e0b';
-    ctx.lineWidth = 2.5;
-    ctx.setLineDash([5, 4]);
-    ctx.beginPath();
-    ctx.arc(-8, -14, 36, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.setLineDash([]);
-  }
-
-  // Restaurar traslación antes del cartel inferior para que el texto quede quieto
-  ctx.translate(-offsetX, -offsetY);
-  drawHandBanner(ctx, 134, spec.banner, '#10b981');
+  drawHandBanner(ctx, 138, spec.banner, '#10b981');
   ctx.restore();
 }
 
@@ -778,14 +627,12 @@ const SignAvatarCanvas = ({ sign, zoomMode, isPlaying, speed, resetSignal }) => 
       const H = canvas.height;
       ctx.clearRect(0, 0, W, H);
 
-      // Fondo oscuro limpio consistente con SignTech
       const bgGrad = ctx.createRadialGradient(W / 2, H / 2, 30, W / 2, H / 2, W * 0.72);
       bgGrad.addColorStop(0, '#141922');
       bgGrad.addColorStop(1, '#0b0d10');
       ctx.fillStyle = bgGrad;
       ctx.fillRect(0, 0, W, H);
 
-      // Rejilla sutil
       ctx.strokeStyle = 'rgba(16, 185, 129, 0.055)';
       ctx.lineWidth = 1;
       for (let x = 0; x < W; x += 40) {
@@ -801,7 +648,7 @@ const SignAvatarCanvas = ({ sign, zoomMode, isPlaying, speed, resetSignal }) => 
         ctx.stroke();
       }
 
-      const cycleDuration = 2.4;
+      const cycleDuration = 2.8;
       const progress = (tSec % cycleDuration) / cycleDuration;
       const ease = (1 - Math.cos(progress * Math.PI * 2)) / 2;
 
@@ -810,7 +657,7 @@ const SignAvatarCanvas = ({ sign, zoomMode, isPlaying, speed, resetSignal }) => 
       }
 
       if (zoomMode === 'hand') {
-        renderHandZoomView(ctx, W, H, progress, ease, sign);
+        renderHandZoomView(ctx, W, H, sign);
       } else {
         renderFullBodyView(ctx, W, H, progress, ease, tSec, sign?.key || 'HOLA');
       }
@@ -832,7 +679,7 @@ const SignAvatarCanvas = ({ sign, zoomMode, isPlaying, speed, resetSignal }) => 
       <div className="avatar-phase-pill">
         <span className="phase-prefix">Fase:</span>{' '}
         <span ref={phaseRef} className="phase-value">
-          Postura inicial
+          Ejecución LSC
         </span>
       </div>
     </div>

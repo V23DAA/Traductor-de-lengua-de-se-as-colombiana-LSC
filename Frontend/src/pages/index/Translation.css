@@ -766,37 +766,7 @@
   cursor: not-allowed;
 }
 
-.mode-switch {
-  display: inline-flex;
-  background: #111419;
-  border: 1px solid #333945;
-  border-radius: 8px;
-  padding: 2px;
-  gap: 2px;
-}
-
-.mode-btn {
-  padding: 0.34rem 0.75rem;
-  border-radius: 6px;
-  border: none;
-  background: transparent;
-  color: #94a3b8;
-  font-size: 0.8rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.mode-btn:hover {
-  color: #ffffff;
-}
-
-.mode-btn.active {
-  background: #10b981;
-  color: #052e22;
-}
-
 .camera-feedback {
   font-size: 0.78rem;
   color: #34d399;
-  margin-left: auto;
 }

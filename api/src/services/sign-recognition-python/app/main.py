@@ -466,7 +466,6 @@ async def websocket_video(websocket: WebSocket):
             {
                 "type": "init",
                 "camera_status": camera_manager.get_status(),
-                "recognition_mode": video_processor.recognition_mode,
                 "model_info": {
                     "type": "hybrid",
                     "features": 258,
@@ -510,7 +509,6 @@ async def websocket_control(websocket: WebSocket):
                     {
                         "type": "system_status",
                         "camera_status": camera_manager.get_status(),
-                        "recognition_mode": video_processor.recognition_mode,
                         "fps": performance_monitor.get_fps(),
                         "model_info": {
                             "type": "hybrid",
@@ -553,20 +551,6 @@ async def websocket_control(websocket: WebSocket):
                             "message": str(e),
                         }
                     )
-
-            elif command == "set_mode":
-                mode = video_processor.set_recognition_mode(str(data.get("mode", "words")))
-                await websocket.send_json(
-                    {
-                        "type": "recognition_mode",
-                        "mode": mode,
-                        "message": (
-                            "Modo Letras (A–Z) activado"
-                            if mode == "letters"
-                            else "Modo Palabras LSC activado"
-                        ),
-                    }
-                )
 
             elif command == "reset_classifier":
                 try:
@@ -662,7 +646,6 @@ async def health_check():
             "control": len(connected_control_clients),
         },
         "camera": camera_manager.get_status(),
-        "recognition_mode": video_processor.recognition_mode,
         "model": {
             "type": "hybrid",
             "features": 258,

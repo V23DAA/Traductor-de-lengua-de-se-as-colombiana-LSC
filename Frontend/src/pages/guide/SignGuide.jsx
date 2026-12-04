@@ -74,12 +74,13 @@ const SignGuide = () => {
           <div>
             <div className="guide-eyebrow">
               <BookOpen size={15} />
-              <span>Catálogo del modelo · 55 clases LSC</span>
+              <span>Señas validadas en vivo · 9 palabras LSC</span>
             </div>
             <h1 className="guide-title">Guía Animada de Señas Colombianas</h1>
             <p className="guide-subtitle">
-              Selecciona cualquier letra o palabra del dataset para observar su postura, trayectoria
-              y configuración de dedos antes de probarla frente a la cámara.
+              Selecciona cualquiera de las 9 palabras en Lengua de Señas Colombiana (LSC) validadas
+              en pruebas reales sobre la red neuronal para practicar su postura y movimiento exacto
+              antes de usarla frente a la cámara.
             </p>
           </div>
           <Link to="/translation" className="guide-practice-btn">
@@ -117,8 +118,7 @@ const SignGuide = () => {
               <div>
                 <h2 className="panel-heading">{currentSign.label}</h2>
                 <span className="panel-meta">
-                  Clase <code>{currentSign.key}</code> ·{' '}
-                  {currentSign.category === 'abecedario' ? 'Dactilología' : 'Seña dinámica'}
+                  Clase <code>{currentSign.key}</code> · Seña dinámica LSC
                 </span>
               </div>
 
@@ -219,7 +219,7 @@ const SignGuide = () => {
           {/* Columna derecha: Catálogo interactivo de las 55 señas */}
           <aside className="guide-catalog-panel" aria-label="Catálogo completo de señas">
             <div className="catalog-header">
-              <h2>Catálogo del dataset</h2>
+              <h2>Señas validadas</h2>
               <span className="catalog-count">{filteredSigns.length} señas</span>
             </div>
 
@@ -229,7 +229,7 @@ const SignGuide = () => {
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Buscar letra o palabra (ej. M, Hola, Tardes)..."
+                placeholder="Buscar seña LSC (ej. Hola, Gracias, Bien)..."
                 aria-label="Buscar seña en el catálogo"
               />
             </div>

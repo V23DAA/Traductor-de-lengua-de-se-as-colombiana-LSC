@@ -17,15 +17,6 @@ export const SocketProvider = ({ children }) => {
   const [notifications, setNotifications] = useState([]);
   const [videoSocket, setVideoSocket] = useState(null);
   const [controlSocket, setControlSocket] = useState(null);
-  const [recognitionMode, setRecognitionModeState] = useState(() => {
-    try {
-      const saved = window.localStorage.getItem('lsc_recognition_mode');
-      return saved === 'letters' ? 'letters' : 'words';
-    } catch {
-      return 'words';
-    }
-  });
-  const preferredModeRef = useRef(recognitionMode);
 
   // Referencias
   const videoSocketRef = useRef(null);
@@ -115,9 +106,6 @@ export const SocketProvider = ({ children }) => {
                 camera_status: data.camera_status,
                 model_info: data.model_info
               }));
-              if (data.recognition_mode && preferredModeRef.current === data.recognition_mode) {
-                setRecognitionModeState(data.recognition_mode);
-              }
               break;
 
             case 'camera_status':
@@ -166,10 +154,6 @@ export const SocketProvider = ({ children }) => {
         if (isDisposedRef.current || controlSocketRef.current !== cSocket) return;
         console.log("Conectado al WebSocket de control");
         addNotification('success', 'Conectado al servidor de control');
-        // Sincronizar el modo preferido del usuario al reconectar (evita volver a 'words' tras reinicios)
-        if (preferredModeRef.current && preferredModeRef.current !== 'words') {
-          cSocket.send(JSON.stringify({ command: 'set_mode', mode: preferredModeRef.current }));
-        }
       };
 
       cSocket.onmessage = (event) => {
@@ -180,18 +164,6 @@ export const SocketProvider = ({ children }) => {
           switch (data.type) {
             case 'system_status':
               setSystemStatus(data);
-              if (data.recognition_mode && preferredModeRef.current === data.recognition_mode) {
-                setRecognitionModeState(data.recognition_mode);
-              }
-              break;
-
-            case 'recognition_mode':
-              if (data.mode) {
-                setRecognitionModeState(data.mode);
-              }
-              if (data.message) {
-                addNotification('info', data.message);
-              }
               break;
 
             case 'camera_status':
@@ -301,18 +273,6 @@ export const SocketProvider = ({ children }) => {
     sendControlCommand('change_camera', payload);
   }, [sendControlCommand]);
 
-  const setRecognitionMode = useCallback((mode) => {
-    const normalized = mode === 'letters' ? 'letters' : 'words';
-    preferredModeRef.current = normalized;
-    setRecognitionModeState(normalized);
-    try {
-      window.localStorage.setItem('lsc_recognition_mode', normalized);
-    } catch {
-      // Ignorar si localStorage no está disponible
-    }
-    sendControlCommand('set_mode', { mode: normalized });
-  }, [sendControlCommand]);
-
   const removeNotification = useCallback((id) => {
     setNotifications(prev => prev.filter(n => n.id !== id));
   }, []);
@@ -324,14 +284,12 @@ export const SocketProvider = ({ children }) => {
     notifications,
     videoSocket,
     controlSocket,
-    recognitionMode,
     sendControlCommand,
     getStatus,
     resetClassifier,
     startSession,
     stopSession,
     changeCamera,
-    setRecognitionMode,
     removeNotification,
     addNotification
   };
